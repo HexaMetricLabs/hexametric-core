@@ -20,13 +20,13 @@ jobs:
       run: sudo tools/installers/essentials.sh
 
     - name: Configure CMake
-      run: cmake -B ${{github.workspace}}/build/masscalculator-core-${{matrix.build_type}} -G Ninja -DCMAKE_BUILD_TYPE=${{matrix.build_type}}
+      run: cmake -B ${{github.workspace}}/build/hexametric-core-${{matrix.build_type}} -G Ninja -DCMAKE_BUILD_TYPE=${{matrix.build_type}}
 
     - name: Build
-      run: cmake --build ${{github.workspace}}/build/masscalculator-core-${{matrix.build_type}} --config ${{matrix.build_type}}
+      run: cmake --build ${{github.workspace}}/build/hexametric-core-${{matrix.build_type}} --config ${{matrix.build_type}}
 
     - name: Test
-      working-directory: ${{github.workspace}}/build/masscalculator-core-${{matrix.build_type}}
+      working-directory: ${{github.workspace}}/build/hexametric-core-${{matrix.build_type}}
       run: ctest -C ${{matrix.build_type}}
 
     - name: Package
@@ -44,6 +44,6 @@ jobs:
       - name: Send repository dispatch event
         uses: peter-evans/repository-dispatch@v1
         with:
-          repository: MassCalculator/masscalculator.github.io
-          event-type: masscalculator-core-pr-merged
-          token: ${{secrets.MASSCALCULATOR_SECRET}}
+          repository: hexametriclabs/hexametriclabs.github.io
+          event-type: hexametric-core-pr-merged
+          token: ${{secrets.HEXAMETRIC_SECRET}}

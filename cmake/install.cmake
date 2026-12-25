@@ -15,7 +15,7 @@ include(${CMAKE_BINARY_DIR}/conan_toolchain.cmake)
 # Install the Google Test headers.
 install(
   DIRECTORY ${GTest_INCLUDE_DIRS}/
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
 ############################################################
@@ -25,7 +25,7 @@ install(
 # Install the Lua headers.
 install(
   DIRECTORY ${lua_INCLUDE_DIR}/
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
 
 ############################################################
@@ -38,11 +38,11 @@ install(
 )
 
 ############################################################
-# INSTALL MASSCALCULATOR-CORE LIBRARY
+# INSTALL HEXAMETRIC-CORE LIBRARY
 ############################################################
 
 # Set the RPATH when installing packages
-set_target_properties(masscalculator-base PROPERTIES
+set_target_properties(hexametric-base PROPERTIES
   INSTALL_RPATH "$ORIGIN"
 )
 
@@ -54,63 +54,75 @@ set_target_properties(units PROPERTIES
   INSTALL_RPATH "$ORIGIN"
 )
 
+include(CMakePackageConfigHelpers)
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}-config-version.cmake"
+  VERSION "${PROJECT_VERSION}"
+  COMPATIBILITY SameMinorVersion
+)
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/hexametric-core-config.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}-config-version.cmake"
+  DESTINATION share/cmake/${PROJECT_NAME}
+)
+
 # Install the library targets and their corresponding headers
 install(
   TARGETS
-    masscalculator-base
+    hexametric-base
     ${PROJECT_NAME}
     units
   EXPORT ${PROJECT_NAME}-config
-  INCLUDES DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
-  ARCHIVE DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}
-  LIBRARY DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}
+  INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
 
 install(
   EXPORT ${PROJECT_NAME}-config
   DESTINATION share/cmake/${PROJECT_NAME}
-  NAMESPACE masscalculator::
-  FILE ${PROJECT_NAME}-config.cmake
+  NAMESPACE hexametric::
+  FILE ${PROJECT_NAME}-targets.cmake
 )
 
 install(
-  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/masscalculator-base/include/masscalculator
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
+  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/hexametric-base/include/hexametric
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
-  DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/libraries/masscalculator-base/include/masscalculator
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
+  DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/libraries/hexametric-base/include/hexametric
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
-  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/${PROJECT_NAME}/include/masscalculator
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
+  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/${PROJECT_NAME}/include/hexametric
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
-  DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/libraries/${PROJECT_NAME}/include/masscalculator
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
+  DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/libraries/${PROJECT_NAME}/include/hexametric
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
-  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/third_party/units/include/masscalculator
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
+  DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/third_party/units/include/hexametric
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
   DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/${PROJECT_NAME}/resources
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}/masscalculator
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/hexametric
 )
 
 add_custom_target(

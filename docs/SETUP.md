@@ -3,14 +3,14 @@
 ## Set up the Developer Environment
 
 This document includes instructions to install the necessary packages to
-build the MassCalculator core source code, starting from a mint Ubuntu image.
+build the HexaMetric core source code, starting from a mint Ubuntu image.
 
 ### Install dependencies
 
 Run
 
 ```bash
-sudo $MASSCALCULATOR_SOURCE/tools/installers/essentials.sh
+sudo $HEXAMETRIC_SOURCE/tools/installers/essentials.sh
 ```
 
 This will install essential packages like compilers, linters, utilities, etc.

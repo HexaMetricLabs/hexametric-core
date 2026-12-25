@@ -1,13 +1,13 @@
-# MassCalculator core library
+# HexaMetric core library
 
-[![Build Status](https://jenkins.mergimhalimi.com/buildStatus/icon?job=masscalculator-core%2Fdevel)](https://jenkins.mergimhalimi.com/job/masscalculator-core/job/devel/)
-[![CMake](https://github.com/MassCalculator/masscalculator-core/actions/workflows/cmake.yml/badge.svg?branch=devel)](https://github.com/MassCalculator/masscalculator-core/actions/workflows/cmake.yml)
+[![Build Status](https://jenkins.mergimhalimi.com/buildStatus/icon?job=hexametric-core%2Fmain)](https://jenkins.mergimhalimi.com/job/hexametric-core/job/main/)
+[![CMake](https://github.com/hexametriclabs/hexametric-core/actions/workflows/cmake.yml/badge.svg?branch=main)](https://github.com/hexametriclabs/hexametric-core/actions/workflows/cmake.yml)
 
-This repository contains the main codebase for the `masscalculator-core` library.
+This repository contains the main codebase for the `hexametric-core` library.
 
-## What is masscalculator-core
+## What is hexametric-core
 
-The `masscalculator-core` library is designed to determine the mass of an object by taking into account its material and shape. It can handle stl and dxf file formats, and the user can specify the desired thickness when extruding the dxf file. The library includes material properties conforming to the International System of Units (SI), but the user can customize these properties using LUA configuration files. However, using custom parameters will result in a watermark on the report. The library uses strongly-typed data types from a third-party library, which has been modified to remove old-style casting. The third-party library used is available at <https://github.com/nholthaus/units>.
+The `hexametric-core` library is designed to determine the mass of an object by taking into account its material and shape. It can handle stl and dxf file formats, and the user can specify the desired thickness when extruding the dxf file. The library includes material properties conforming to the International System of Units (SI), but the user can customize these properties using LUA configuration files. However, using custom parameters will result in a watermark on the report. The library uses strongly-typed data types from a third-party library, which has been modified to remove old-style casting. The third-party library used is available at <https://github.com/nholthaus/units>.
 
 ## Instructions
 
@@ -18,4 +18,4 @@ The `masscalculator-core` library is designed to determine the mass of an object
 
 ## Jenkins Server
 
-Access Jenkins server [here](https://jenkins.mergimhalimi.com/job/masscalculator-core/)
+Access Jenkins server [here](https://jenkins.mergimhalimi.com/job/hexametric-core/)

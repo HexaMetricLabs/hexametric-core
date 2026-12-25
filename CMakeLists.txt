@@ -7,12 +7,14 @@ cmake_minimum_required(VERSION 3.15)
 ################################################################################
 
 # Define the project
-project(masscalculator-core
+project(hexametric-core
         VERSION 0.2.0
-        HOMEPAGE_URL "https://github.com/MassCalculator/masscalculator-core"
-        DESCRIPTION "masscalculator-core library"
+        HOMEPAGE_URL "https://github.com/hexametriclabs/hexametric-core"
+        DESCRIPTION "hexametric-core library"
         LANGUAGES CXX
 )
+
+include(GNUInstallDirs)
 
 # Set C and C++ standards
 set(CMAKE_C_STANDARD 11)
@@ -28,17 +30,17 @@ elseif(CMAKE_BUILD_TYPE STREQUAL "Release")
 endif()
 
 # Set the project version.
-set(MASSCALCULATOR_CORE_NAME ${PROJECT_NAME})
-set(MASSCALCULATOR_CORE_VERSION ${PROJECT_VERSION})
-set(MASSCALCULATOR_CORE_MAJOR ${PROJECT_VERSION_MAJOR})
-set(MASSCALCULATOR_CORE_MINOR ${PROJECT_VERSION_MINOR})
-set(MASSCALCULATOR_CORE_PATCH ${PROJECT_VERSION_PATCH})
+set(HEXAMETRIC_CORE_NAME ${PROJECT_NAME})
+set(HEXAMETRIC_CORE_VERSION ${PROJECT_VERSION})
+set(HEXAMETRIC_CORE_MAJOR ${PROJECT_VERSION_MAJOR})
+set(HEXAMETRIC_CORE_MINOR ${PROJECT_VERSION_MINOR})
+set(HEXAMETRIC_CORE_PATCH ${PROJECT_VERSION_PATCH})
 
-# Set the MassCalculator core source directory.
-set(MASSCALCULATOR_SOURCE ${PROJECT_SOURCE_DIR})
+# Set the HexaMetric core source directory.
+set(HEXAMETRIC_SOURCE ${PROJECT_SOURCE_DIR})
 
-# Set the MassCalculator core home directory.
-set(MASSCALCULATOR_HOME "$ENV{HOME}/.masscalculator")
+# Set the HexaMetric core home directory.
+set(HEXAMETRIC_HOME "$ENV{HOME}/.hexametric")
 
 ################################################################################
 #

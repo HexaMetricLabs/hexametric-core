@@ -1,12 +1,12 @@
 # Tests with googletest
 
-Tests for the MassCalculator core codebase are created using the
+Tests for the HexaMetric core codebase are created using the
 [`googletest`](https://github.com/google/googletest) framework.  
 `googletest` is added to the codebase as a third-party.
 
 ## Project Structure
 
-Every library under the `$MASSCALCULATOR_SOURCE/libraries` folder has to contain a
+Every library under the `$HEXAMETRIC_SOURCE/libraries` folder has to contain a
 `tests` subfolder which will contain its `CMakeLists.txt` file, defining all
 the tests, and all the necessary source files.
 

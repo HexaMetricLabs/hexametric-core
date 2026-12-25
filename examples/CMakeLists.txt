@@ -6,7 +6,7 @@ add_executable(${PROJECT_NAME}_example_1
 
 target_link_libraries(${PROJECT_NAME}_example_1
   PRIVATE
-    masscalculator::masscalculator-base
-    masscalculator::${PROJECT_NAME}
-    masscalculator::third_party::units
+    hexametric::hexametric-base
+    hexametric::${PROJECT_NAME}
+    hexametric::third_party::units
 )
