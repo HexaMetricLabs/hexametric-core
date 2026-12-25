@@ -2,7 +2,7 @@
 include(GNUInstallDirs)
 
 ############################################################
-# INSTALL MASSCALCULATOR-GUI BINARY
+# INSTALL HEXAMETRIC-GUI BINARY
 ############################################################
 
 # Install the library targets and their corresponding headers
@@ -14,14 +14,8 @@ install(
 )
 
 install(
-  DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/masscalculator-gui/include/masscalculator
+  DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/executables/apps/hexametric-gui/include/hexametric
   DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
-)
-
-install(
-  FILES ${CMAKE_SOURCE_DIR}/docs/assets/man/masscalculator-cli.1.gz
-  DESTINATION ${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_MANDIR}/man1
-  COMPONENT ${PROJECT_NAME}
 )

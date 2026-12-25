@@ -5,5 +5,5 @@ include(FetchContent)
 
 # Third-party dependencies available
 include(doxygen)
-include(masscalculator-core)
+include(hexametric-core)
 include(qt)

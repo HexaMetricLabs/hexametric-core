@@ -3,7 +3,7 @@ import QtQuick.Window 2.15
 import QtQuick.Controls 2.15
 
 /**
-* MassCalculator GUI Main Window
+* HexaMetric GUI Main Window
 */
 Window {
   id: root
@@ -11,7 +11,7 @@ Window {
   width: 1920
   height: 1080
   visible: true
-  title: "MassCalculator GUI Application"
+  title: "HexaMetric GUI Application"
   color: "#1B1E23"
 
   ComboBox {

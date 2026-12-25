@@ -26,23 +26,23 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-#ifndef MASSCALCULATOR_GUI_EXECUTABLES_APPS_MASSCALCULATOR_GUI_BACKEND_H_
-#define MASSCALCULATOR_GUI_EXECUTABLES_APPS_MASSCALCULATOR_GUI_BACKEND_H_
-#include <masscalculator/masscalculator-core/interface/object_interface.h> // for Object<T, U>
-#include <masscalculator/masscalculator-core/materials/alloy_coppers.h> // for AlloyCoppers
-#include <masscalculator/masscalculator-core/materials/material.h> // for Material<T>
-#include <masscalculator/masscalculator-core/shapes/cylinder.h> // for Cylinder
-#include <masscalculator/masscalculator-core/shapes/shape.h>    // for Shape<T>
+#ifndef HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_
+#define HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_
+#include <hexametric/hexametric-core/interface/object_interface.h> // for Object<T, U>
+#include <hexametric/hexametric-core/materials/alloy_coppers.h> // for AlloyCoppers
+#include <hexametric/hexametric-core/materials/material.h> // for Material<T>
+#include <hexametric/hexametric-core/shapes/cylinder.h> // for Cylinder
+#include <hexametric/hexametric-core/shapes/shape.h>    // for Shape<T>
 
 #include <QObject>     // for QObject
 #include <QQmlEngine>  // for QQmlEngine
 #include <QStringList> // for QStringList
 #include <memory>      // for std::unique_ptr
 
-namespace masscalculator::gui {
+namespace hexametric::gui {
 /**
  * @brief This class is responsible to creating all the variables needed for
- * MassCalculator functioning
+ * HexaMetric functioning
  */
 class Backend : public QObject {
   Q_OBJECT
@@ -109,20 +109,20 @@ class Backend : public QObject {
   void Initialize(QQmlEngine* qml_engine = nullptr);
 
  private:
-  std::unique_ptr<masscalculator::core::shapes::Shape<
-      masscalculator::core::shapes::Cylinder>>
+  std::unique_ptr<hexametric::core::shapes::Shape<
+      hexametric::core::shapes::Cylinder>>
       shape_;
 
-  std::unique_ptr<masscalculator::core::materials::Material<
-      masscalculator::core::materials::AlloyCoppers>>
+  std::unique_ptr<hexametric::core::materials::Material<
+      hexametric::core::materials::AlloyCoppers>>
       material_;
 
-  std::unique_ptr<masscalculator::core::interface::Object<
-      masscalculator::core::shapes::Shape<
-          masscalculator::core::shapes::Cylinder>,
-      masscalculator::core::materials::Material<
-          masscalculator::core::materials::AlloyCoppers>>>
+  std::unique_ptr<hexametric::core::interface::Object<
+      hexametric::core::shapes::Shape<
+          hexametric::core::shapes::Cylinder>,
+      hexametric::core::materials::Material<
+          hexametric::core::materials::AlloyCoppers>>>
       object_;
 };
-} // namespace masscalculator::gui
-#endif // MASSCALCULATOR_GUI_EXECUTABLES_APPS_MASSCALCULATOR_GUI_BACKEND_H_
+} // namespace hexametric::gui
+#endif // HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_

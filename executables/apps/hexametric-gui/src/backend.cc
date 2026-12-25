@@ -26,34 +26,34 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-#include "masscalculator/masscalculator-gui/backend.h" // for Backend
+#include "hexametric/hexametric-gui/backend.h" // for Backend
 
-#include <masscalculator/masscalculator-core/interface/object_interface.h> // for Object<T, U>
-#include <masscalculator/masscalculator-core/materials/alloy_coppers.h> // for AlloyCoppers
-#include <masscalculator/masscalculator-core/materials/constants/alloy_coppers.h> // for alloycopper::k*
-#include <masscalculator/masscalculator-core/materials/material.h>
-#include <masscalculator/masscalculator-core/shapes/cylinder.h> // for Cylinder
+#include <hexametric/hexametric-core/interface/object_interface.h> // for Object<T, U>
+#include <hexametric/hexametric-core/materials/alloy_coppers.h> // for AlloyCoppers
+#include <hexametric/hexametric-core/materials/constants/alloy_coppers.h> // for alloycopper::k*
+#include <hexametric/hexametric-core/materials/material.h>
+#include <hexametric/hexametric-core/shapes/cylinder.h> // for Cylinder
 
 #include <QQmlContext> // for QQmlContext
 #include <QQmlEngine>  // for QQmlEngine
 #include <QStringList> // for QStringList
 #include <memory>      // for std::make_unique
 
-namespace masscalculator::gui {
+namespace hexametric::gui {
 Backend::Backend(QObject* parent) : QObject(parent) {}
 
 void Backend::Initialize(QQmlEngine* qml_engine) {
   shape_ =
-      std::make_unique<masscalculator::core::shapes::Cylinder>(0.1_m, 0.2_m);
+      std::make_unique<hexametric::core::shapes::Cylinder>(0.1_m, 0.2_m);
 
-  material_ = std::make_unique<masscalculator::core::materials::AlloyCoppers>(
-      masscalculator::core::materials::constants::alloycopper::k194Iron);
+  material_ = std::make_unique<hexametric::core::materials::AlloyCoppers>(
+      hexametric::core::materials::constants::alloycopper::k194Iron);
 
-  object_ = std::make_unique<masscalculator::core::interface::Object<
-      masscalculator::core::shapes::Shape<
-          masscalculator::core::shapes::Cylinder>,
-      masscalculator::core::materials::Material<
-          masscalculator::core::materials::AlloyCoppers>>>(shape_, material_);
+  object_ = std::make_unique<hexametric::core::interface::Object<
+      hexametric::core::shapes::Shape<
+          hexametric::core::shapes::Cylinder>,
+      hexametric::core::materials::Material<
+          hexametric::core::materials::AlloyCoppers>>>(shape_, material_);
 
   // Set QQMLContext properties
   qml_engine->rootContext()->setContextProperty("backend", this);
@@ -65,15 +65,15 @@ Q_INVOKABLE QStringList Backend::getMaterials() {
   QStringList list;
 
   for (int type_id = static_cast<int>(
-           masscalculator::core::materials::AlloyCoppers::Type::kBegin);
+           hexametric::core::materials::AlloyCoppers::Type::kBegin);
        type_id <=
        static_cast<int>(
-           masscalculator::core::materials::AlloyCoppers::Type::kEnd);
+           hexametric::core::materials::AlloyCoppers::Type::kEnd);
        ++type_id) {
     list.push_back(QString::fromStdString(
-        masscalculator::core::materials::AlloyCoppers::kTypeString
+        hexametric::core::materials::AlloyCoppers::kTypeString
             .at(static_cast<
-                masscalculator::core::materials::AlloyCoppers::Type>(type_id))
+                hexametric::core::materials::AlloyCoppers::Type>(type_id))
             .data()));
   }
 
@@ -84,15 +84,15 @@ Q_INVOKABLE QStringList Backend::getMaterialTypes() {
   QStringList list;
 
   for (int type_id = static_cast<int>(
-           masscalculator::core::materials::AlloyCoppers::Type::kBegin);
+           hexametric::core::materials::AlloyCoppers::Type::kBegin);
        type_id <=
        static_cast<int>(
-           masscalculator::core::materials::AlloyCoppers::Type::kEnd);
+           hexametric::core::materials::AlloyCoppers::Type::kEnd);
        ++type_id) {
     list.push_back(QString::fromStdString(
-        masscalculator::core::materials::AlloyCoppers::kTypeString
+        hexametric::core::materials::AlloyCoppers::kTypeString
             .at(static_cast<
-                masscalculator::core::materials::AlloyCoppers::Type>(type_id))
+                hexametric::core::materials::AlloyCoppers::Type>(type_id))
             .data()));
   }
 
@@ -103,17 +103,17 @@ Q_INVOKABLE QStringList Backend::getShapes() {
   QStringList list;
 
   for (int type_id = static_cast<int>(
-           masscalculator::core::shapes::Cylinder::Type::kBegin);
+           hexametric::core::shapes::Cylinder::Type::kBegin);
        type_id <=
-       static_cast<int>(masscalculator::core::shapes::Cylinder::Type::kEnd);
+       static_cast<int>(hexametric::core::shapes::Cylinder::Type::kEnd);
        ++type_id) {
     list.push_back(QString::fromStdString(
-        masscalculator::core::materials::AlloyCoppers::kTypeString
+        hexametric::core::materials::AlloyCoppers::kTypeString
             .at(static_cast<
-                masscalculator::core::materials::AlloyCoppers::Type>(type_id))
+                hexametric::core::materials::AlloyCoppers::Type>(type_id))
             .data()));
   }
 
   return list;
 }
-} // namespace masscalculator::gui
+} // namespace hexametric::gui

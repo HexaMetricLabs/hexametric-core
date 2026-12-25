@@ -1,5 +1,5 @@
 <RCC>
-    <qresource prefix="/masscalculator/masscalculator-gui">
+    <qresource prefix="/hexametric/hexametric-gui">
         <file>main.qml</file>
         <file>MainWindow.qml</file>
     </qresource>

@@ -1,14 +1,14 @@
 configure_file(config/software_version.h.in
-  ${CMAKE_CURRENT_BINARY_DIR}/include/masscalculator/${PROJECT_NAME}/software_version.h)
+  ${CMAKE_CURRENT_BINARY_DIR}/include/hexametric/${PROJECT_NAME}/software_version.h)
 
 # Add path of QML module defined by this project to QML import paths.
 set(QML_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/qml" CACHE INTERNAL "QML import directories")
 
 add_executable(${PROJECT_NAME}
-  include/masscalculator/masscalculator-gui/backend.h
+  include/hexametric/hexametric-gui/backend.h
   src/backend.cc
   src/main.cc
-  qml/masscalculator/masscalculator-gui/masscalculator_masscalculator-gui.qrc
+  qml/hexametric/hexametric-gui/hexametric_hexametric-gui.qrc
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE 
@@ -18,7 +18,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
 target_link_libraries(${PROJECT_NAME}
   PRIVATE
-    masscalculator::masscalculator-core
+    hexametric::hexametric-core
     Qt5::Core
     Qt5::Gui
     Qt5::Network

@@ -26,31 +26,31 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-#include <masscalculator/masscalculator-base/software_version.h> // for GetVersion
+#include <hexametric/hexametric-base/software_version.h> // for GetVersion
 
 #include <QGuiApplication>       // for QGuiApplication
 #include <QQmlApplicationEngine> // for QQmlApplicationEngine
 
-#include "masscalculator/masscalculator-gui/backend.h"          // for Backend
-#include "masscalculator/masscalculator-gui/software_version.h" // for GetVersion
+#include "hexametric/hexametric-gui/backend.h"          // for Backend
+#include "hexametric/hexametric-gui/software_version.h" // for GetVersion
 
 namespace {
 constexpr auto kQrcPrefix{"qrc:/"};
-constexpr auto kQrcAppPrefix{"masscalculator/masscalculator-gui/"};
+constexpr auto kQrcAppPrefix{"hexametric/hexametric-gui/"};
 } // namespace
 
 int main(int argc, char** argv) {
   QGuiApplication app(argc, argv);
 
-  std::cout << masscalculator::base::GetVersion() << std::endl;
-  std::cout << masscalculator::gui::GetVersion() << std::endl;
+  std::cout << hexametric::base::GetVersion() << std::endl;
+  std::cout << hexametric::gui::GetVersion() << std::endl;
 
-  masscalculator::gui::Backend masscalculator_backend;
+  hexametric::gui::Backend hexametric_backend;
 
   QQmlApplicationEngine app_engine;
   app_engine.addImportPath(kQrcPrefix);
 
-  masscalculator_backend.Initialize(&app_engine);
+  hexametric_backend.Initialize(&app_engine);
 
   app_engine.load(QString(kQrcPrefix) + kQrcAppPrefix + "main.qml");
 

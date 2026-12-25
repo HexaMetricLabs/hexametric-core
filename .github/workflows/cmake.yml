@@ -22,8 +22,8 @@ jobs:
     - name: Conan Recipe Checkout [Temporary]
       uses: actions/checkout@v3
       with:
-        repository: MassCalculator/conan-masscalculator-core
-        path: conan-masscalculator-core
+        repository: hexametriclabs/conan-hexametric-core
+        path: conan-hexametric-core
 
     - name: Conan Profile Detect [Temporary]
       run: conan profile detect
@@ -32,13 +32,13 @@ jobs:
       run: echo -e "tools.system.package_manager:mode = install\ntools.system.package_manager:sudo = True\n" > ~/.conan2/global.conf
 
     - name: Local Conan Recipe Build [Temporary]
-      run: conan create conan-masscalculator-core/all/ --version 0.2.0 --user masscalculator --channel stable --build missing
+      run: conan create conan-hexametric-core/all/ --version 0.2.0 --user hexametric --channel stable --build missing
 
     - name: Configure CMake
-      run: cmake -B ${{github.workspace}}/build/masscalculator-gui-${{matrix.build_type}} -G Ninja -DCMAKE_BUILD_TYPE=${{matrix.build_type}}
+      run: cmake -B ${{github.workspace}}/build/hexametric-gui-${{matrix.build_type}} -G Ninja -DCMAKE_BUILD_TYPE=${{matrix.build_type}}
 
     - name: Build
-      run: cmake --build ${{github.workspace}}/build/masscalculator-gui-${{matrix.build_type}} --config ${{matrix.build_type}}
+      run: cmake --build ${{github.workspace}}/build/hexametric-gui-${{matrix.build_type}} --config ${{matrix.build_type}}
 
     - name: Run
       # @todo(jimmyhalimi): Update stages that are in progress.
@@ -61,6 +61,6 @@ jobs:
       - name: Send repository dispatch event
         uses: peter-evans/repository-dispatch@v1
         with:
-          repository: MassCalculator/masscalculator.github.io
-          event-type: masscalculator-gui-pr-merged
-          token: ${{secrets.MASSCALCULATOR_SECRET}}
+          repository: hexametriclabs/hexametriclabs.github.io
+          event-type: hexametric-gui-pr-merged
+          token: ${{secrets.HEXAMETRIC_SECRET}}

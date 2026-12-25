@@ -7,10 +7,10 @@ cmake_minimum_required(VERSION 3.15)
 ################################################################################
 
 # Define the project
-project(masscalculator-gui
+project(hexametric-gui
         VERSION 0.1.0
-        HOMEPAGE_URL "https://github.com/MassCalculator/masscalculator-gui"
-        DESCRIPTION "masscalculator-gui app executable"
+        HOMEPAGE_URL "https://github.com/hexametriclabs/hexametric-gui"
+        DESCRIPTION "hexametric-gui app executable"
         LANGUAGES CXX
 )
 
@@ -20,11 +20,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Set the project version.
-set(MASSCALCULATOR_GUI_NAME ${PROJECT_NAME})
-set(MASSCALCULATOR_GUI_VERSION ${PROJECT_VERSION})
-set(MASSCALCULATOR_GUI_MAJOR ${PROJECT_VERSION_MAJOR})
-set(MASSCALCULATOR_GUI_MINOR ${PROJECT_VERSION_MINOR})
-set(MASSCALCULATOR_GUI_PATCH ${PROJECT_VERSION_PATCH})
+set(HEXAMETRIC_GUI_NAME ${PROJECT_NAME})
+set(HEXAMETRIC_GUI_VERSION ${PROJECT_VERSION})
+set(HEXAMETRIC_GUI_MAJOR ${PROJECT_VERSION_MAJOR})
+set(HEXAMETRIC_GUI_MINOR ${PROJECT_VERSION_MINOR})
+set(HEXAMETRIC_GUI_PATCH ${PROJECT_VERSION_PATCH})
 
 # @todo(jimmyhalimi): Add a description
 set(CMAKE_AUTOMOC ON)

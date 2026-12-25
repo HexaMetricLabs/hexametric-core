@@ -104,8 +104,8 @@
 -DCMAKE_PREFIX_PATH:STRING=%{Qt:QT_INSTALL_PREFIX}
 -DCMAKE_C_COMPILER:STRING=%{Compiler:Executable:C}
 -DCMAKE_CXX_COMPILER:STRING=%{Compiler:Executable:Cxx}</value>
-    <value type="QString" key="CMake.Source.Directory">/home/jimmyhalimi/ws/masscalculator/masscalculator-gui</value>
-    <value type="QString" key="ProjectExplorer.BuildConfiguration.BuildDirectory">/home/jimmyhalimi/ws/masscalculator/build-masscalculator-gui-Desktop_Qt_5_15_1_GCC_64bit-Debug</value>
+    <value type="QString" key="CMake.Source.Directory">/home/jimmyhalimi/ws/hexametric/hexametric-gui</value>
+    <value type="QString" key="ProjectExplorer.BuildConfiguration.BuildDirectory">/home/jimmyhalimi/ws/hexametric/build-hexametric-gui-Desktop_Qt_5_15_1_GCC_64bit-Debug</value>
     <valuemap type="QVariantMap" key="ProjectExplorer.BuildConfiguration.BuildStepList.0">
      <valuemap type="QVariantMap" key="ProjectExplorer.BuildStepList.Step.0">
       <valuelist type="QVariantList" key="CMakeProjectManager.MakeStep.BuildTargets">
@@ -162,15 +162,15 @@
     <valuelist type="QVariantList" key="CustomOutputParsers"/>
     <value type="int" key="PE.EnvironmentAspect.Base">2</value>
     <valuelist type="QVariantList" key="PE.EnvironmentAspect.Changes"/>
-    <value type="QString" key="ProjectExplorer.ProjectConfiguration.DisplayName">masscalculator-gui</value>
-    <value type="QString" key="ProjectExplorer.ProjectConfiguration.Id">CMakeProjectManager.CMakeRunConfiguration.masscalculator-gui</value>
-    <value type="QString" key="ProjectExplorer.RunConfiguration.BuildKey">masscalculator-gui</value>
+    <value type="QString" key="ProjectExplorer.ProjectConfiguration.DisplayName">hexametric-gui</value>
+    <value type="QString" key="ProjectExplorer.ProjectConfiguration.Id">CMakeProjectManager.CMakeRunConfiguration.hexametric-gui</value>
+    <value type="QString" key="ProjectExplorer.RunConfiguration.BuildKey">hexametric-gui</value>
     <value type="bool" key="RunConfiguration.UseCppDebugger">false</value>
     <value type="bool" key="RunConfiguration.UseCppDebuggerAuto">true</value>
     <value type="bool" key="RunConfiguration.UseLibrarySearchPath">true</value>
     <value type="bool" key="RunConfiguration.UseQmlDebugger">false</value>
     <value type="bool" key="RunConfiguration.UseQmlDebuggerAuto">true</value>
-    <value type="QString" key="RunConfiguration.WorkingDirectory.default">/home/jimmyhalimi/ws/masscalculator/build-masscalculator-gui-Desktop_Qt_5_15_1_GCC_64bit-Debug/executables/apps/masscalculator-gui</value>
+    <value type="QString" key="RunConfiguration.WorkingDirectory.default">/home/jimmyhalimi/ws/hexametric/build-hexametric-gui-Desktop_Qt_5_15_1_GCC_64bit-Debug/executables/apps/hexametric-gui</value>
    </valuemap>
    <value type="int" key="ProjectExplorer.Target.RunConfigurationCount">1</value>
   </valuemap>
