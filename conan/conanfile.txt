@@ -1,5 +1,5 @@
 [requires]
-masscalculator-core/0.2.0@masscalculator/stable
+hexametric-core/0.2.0@hexametric/stable
 
 [generators]
 CMakeDeps

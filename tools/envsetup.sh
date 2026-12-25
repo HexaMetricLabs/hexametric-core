@@ -1,7 +1,7 @@
 #! /bin/bash
 
-# This script exports the env variable MASSCALCULATOR_CLI_SOURCE, pointing at the 
-# root directory of the MassCalculator core library codebase.
+# This script exports the env variable HEXAMETRIC_CLI_SOURCE, pointing at the
+# root directory of the HexaMetric core library codebase.
 
 # Check if this file has been sourced of executed.
 # $BASH_SOURCE is always this file, whether "sourced" or executed.
@@ -15,6 +15,6 @@ if [[ "$0" == "${BASH_SOURCE}" ]]; then
 exit 1
 fi
 
-# No matter from where this script is called, obtain the MASSCALCULATOR root dir.
-MASSCALCULATOR_CLI_SOURCE="$(dirname "$(dirname "$(realpath "${BASH_SOURCE}")")")" > /dev/null
-export MASSCALCULATOR_CLI_SOURCE
+# No matter from where this script is called, obtain the HEXAMETRIC root dir.
+HEXAMETRIC_CLI_SOURCE="$(dirname "$(dirname "$(realpath "${BASH_SOURCE}")")")" > /dev/null
+export HEXAMETRIC_CLI_SOURCE

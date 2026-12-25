@@ -1,8 +1,8 @@
 configure_file(config/software_version.h.in
-  ${CMAKE_CURRENT_BINARY_DIR}/include/masscalculator/${PROJECT_NAME}/software_version.h)
+  ${CMAKE_CURRENT_BINARY_DIR}/include/hexametric/${PROJECT_NAME}/software_version.h)
 
 add_executable(${PROJECT_NAME}
-  masscalculator-cli.cc
+  hexametric-cli.cc
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE 
@@ -11,5 +11,5 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
 target_link_libraries(${PROJECT_NAME}
   PRIVATE
-    masscalculator::masscalculator-core
+    hexametric::hexametric-core
 )

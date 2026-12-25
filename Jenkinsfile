@@ -15,12 +15,12 @@ pipeline {
             parallel {
                 stage('Debug') {
                     steps {
-                        sh "cmake -B build/masscalculator-cli-Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug"
+                        sh "cmake -B build/hexametric-cli-Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug"
                     }
                 }
                 stage('Release') {
                     steps {
-                        sh "cmake -B build/masscalculator-cli-Release -G Ninja -DCMAKE_BUILD_TYPE=Release"
+                        sh "cmake -B build/hexametric-cli-Release -G Ninja -DCMAKE_BUILD_TYPE=Release"
                     }
                 }
             }
@@ -29,12 +29,12 @@ pipeline {
             parallel {
                 stage('Debug') {
                     steps {
-                        sh "cmake --build build/masscalculator-cli-Debug --config Debug"
+                        sh "cmake --build build/hexametric-cli-Debug --config Debug"
                     }
                 }
                 stage('Release') {
                     steps {
-                        sh "cmake --build build/masscalculator-cli-Release --config Release"
+                        sh "cmake --build build/hexametric-cli-Release --config Release"
                     }
                 }
             }

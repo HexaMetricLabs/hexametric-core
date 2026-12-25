@@ -1,13 +1,13 @@
-# MassCalculator CLI
+# HexaMetric CLI
 
-[![Build Status](https://jenkins.mergimhalimi.com/buildStatus/icon?job=masscalculator-cli%2Fmaster)](https://jenkins.mergimhalimi.com/job/masscalculator-cli/job/master/)
-[![CMake](https://github.com/MassCalculator/masscalculator-cli/actions/workflows/cmake.yml/badge.svg?branch=master)](https://github.com/MassCalculator/masscalculator-cli/actions/workflows/cmake.yml)
+[![Build Status](https://jenkins.mergimhalimi.com/buildStatus/icon?job=hexametric-cli%2Fmain)](https://jenkins.mergimhalimi.com/job/hexametric-cli/job/main/)
+[![CMake](https://github.com/hexametriclabs/hexametric-cli/actions/workflows/cmake.yml/badge.svg?branch=main)](https://github.com/hexametriclabs/hexametric-cli/actions/workflows/cmake.yml)
 
-This repository contains the CLI interface for `masscalculator-core` library.
+This repository contains the CLI interface for `hexametric-core` library.
 
-## What is masscalculator-cli
+## What is hexametric-cli
 
-The `masscalculator-cli` is an command line interface for using the `masscalculator-core` library.
+The `hexametric-cli` is an command line interface for using the `hexametric-core` library.
 
 ## Instructions
 
@@ -17,4 +17,4 @@ The `masscalculator-cli` is an command line interface for using the `masscalcula
 
 ## Jenkins Server
 
-Access Jenkins server [here](https://jenkins.mergimhalimi.com/job/masscalculator-cli/)
+Access Jenkins server [here](https://jenkins.mergimhalimi.com/job/hexametric-cli/)

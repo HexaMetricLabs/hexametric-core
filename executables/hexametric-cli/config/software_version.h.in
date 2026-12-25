@@ -31,21 +31,21 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
-#ifndef MASSCALCULATOR_CLI_EXECUTABLES_MASSCALCULATOR_CLI_CONFIG_SOFTWARE_VERSION_H_
-#define MASSCALCULATOR_CLI_EXECUTABLES_MASSCALCULATOR_CLI_CONFIG_SOFTWARE_VERSION_H_
+#ifndef HEXAMETRIC_CLI_EXECUTABLES_HEXAMETRIC_CLI_CONFIG_SOFTWARE_VERSION_H_
+#define HEXAMETRIC_CLI_EXECUTABLES_HEXAMETRIC_CLI_CONFIG_SOFTWARE_VERSION_H_
 #include <string> // for std::string
 
-namespace masscalculator::cli {
+namespace hexametric::cli {
 // ! String constant to get the software name.
-constexpr auto kSoftwareName = "@MASSCALCULATOR_CLI_NAME@";
+constexpr auto kSoftwareName = "@HEXAMETRIC_CLI_NAME@";
 // ! String constant to get the software version.
-constexpr auto kSoftwareVersion = "@MASSCALCULATOR_CLI_VERSION@";
+constexpr auto kSoftwareVersion = "@HEXAMETRIC_CLI_VERSION@";
 // ! String constant to get the software major version.
-constexpr auto kSoftwareVersionMajor = "@MASSCALCULATOR_CLI_MAJOR@";
+constexpr auto kSoftwareVersionMajor = "@HEXAMETRIC_CLI_MAJOR@";
 // ! String constant to get the software minor version.
-constexpr auto kSoftwareVersionMinor = "@MASSCALCULATOR_CLI_MINOR@";
+constexpr auto kSoftwareVersionMinor = "@HEXAMETRIC_CLI_MINOR@";
 // ! String constant to get the software patch version.
-constexpr auto kSoftwareVersionPatch = "@MASSCALCULATOR_CLI_PATCH@";
+constexpr auto kSoftwareVersionPatch = "@HEXAMETRIC_CLI_PATCH@";
 
 /**
  * @brief Get the Version object
@@ -57,6 +57,6 @@ inline auto GetVersion() {
                      ", Version: " + std::string(kSoftwareVersion)};
 }
 
-} // namespace masscalculator::cli
+} // namespace hexametric::cli
 
-#endif // MASSCALCULATOR_CLI_EXECUTABLES_MASSCALCULATOR_CLI_CONFIG_SOFTWARE_VERSION_H_
+#endif // HEXAMETRIC_CLI_EXECUTABLES_HEXAMETRIC_CLI_CONFIG_SOFTWARE_VERSION_H_

@@ -7,10 +7,10 @@ cmake_minimum_required(VERSION 3.15)
 ################################################################################
 
 # Define the project
-project(masscalculator-cli
+project(hexametric-cli
         VERSION 0.1.0
-        HOMEPAGE_URL "https://github.com/MassCalculator/masscalculator-cli"
-        DESCRIPTION "masscalculator-cli executable"
+        HOMEPAGE_URL "https://github.com/hexametriclabs/hexametric-cli"
+        DESCRIPTION "hexametric-cli executable"
         LANGUAGES CXX
 )
 
@@ -20,11 +20,11 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Set the project version.
-set(MASSCALCULATOR_CLI_NAME ${PROJECT_NAME})
-set(MASSCALCULATOR_CLI_VERSION ${PROJECT_VERSION})
-set(MASSCALCULATOR_CLI_MAJOR ${PROJECT_VERSION_MAJOR})
-set(MASSCALCULATOR_CLI_MINOR ${PROJECT_VERSION_MINOR})
-set(MASSCALCULATOR_CLI_PATCH ${PROJECT_VERSION_PATCH})
+set(HEXAMETRIC_CLI_NAME ${PROJECT_NAME})
+set(HEXAMETRIC_CLI_VERSION ${PROJECT_VERSION})
+set(HEXAMETRIC_CLI_MAJOR ${PROJECT_VERSION_MAJOR})
+set(HEXAMETRIC_CLI_MINOR ${PROJECT_VERSION_MINOR})
+set(HEXAMETRIC_CLI_PATCH ${PROJECT_VERSION_PATCH})
 
 ################################################################################
 #
