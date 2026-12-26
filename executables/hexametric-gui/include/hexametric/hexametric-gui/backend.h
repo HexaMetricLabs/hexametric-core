@@ -222,7 +222,7 @@ class Backend : public QObject {
   Q_INVOKABLE void setDensity(double density);
 
   /**
-   * @brief True if the selected material is used for 3D printing
+   * @brief True if the selected material is a plastic that can be 3D printed
    */
   [[nodiscard]] bool IsPrintable() const;
 

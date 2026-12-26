@@ -59,7 +59,8 @@ Options:
   --price-per-g N     Calculate the cost. Also --price-per-kg or --price-per-ozt
                       (troy ounce). For gold, silver, platinum and palladium,
                       this is the price of the pure metal
-  --infill PERCENT    Estimate the mass of a 3D printed part, without supports
+  --infill PERCENT    Estimate the mass of a 3D printed plastic part, without
+                      supports
   --shell VALUE       Thickness of the solid walls, top and bottom of a 3D
                       printed part, 1.2 mm by default
   --target-mass KG    Calculate the length that gives this mass
@@ -388,6 +389,9 @@ void Run(Options options) {
   const auto price = TakePrice(options);
   const auto print_settings = TakePrintSettings(options, unit);
   const auto material = TakeMaterial(options);
+  if (print_settings && !materials::IsPrintable(material)) {
+    throw std::invalid_argument("--infill only works with plastics");
+  }
 
   const auto shape = Has(options, "file")
                          ? ReadShape(options, unit, find_length)

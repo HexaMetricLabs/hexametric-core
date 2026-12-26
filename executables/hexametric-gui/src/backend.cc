@@ -347,9 +347,7 @@ void Backend::setDensity(double density) {
 
 bool Backend::IsPrintable() const {
   const auto* material = GetMaterial();
-  return material != nullptr &&
-         (IsCustomMaterial() || material->family == "Plastic" ||
-          material->family == "Reinforced plastic");
+  return material != nullptr && materials::IsPrintable(*material);
 }
 
 void Backend::setPrintInfill(double infill) {

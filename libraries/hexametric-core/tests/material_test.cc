@@ -41,8 +41,9 @@ TEST(MaterialTest, AllValuesArePlausible) {
     const auto density = material.density.to<double>();
     const bool light =
         material.family == "Wood" || material.family == "Concrete";
-    const bool plastic =
-        material.family == "Plastic" || material.family == "Reinforced plastic";
+    const bool plastic = material.family == "Plastic" ||
+                         material.family == "Reinforced plastic" ||
+                         material.family == "Laminate";
     const bool metal = !light && !plastic && material.family != "Rubber" &&
                        material.family != "Glass and ceramic";
     EXPECT_GE(density, metal ? 1700 : light ? 100 : 800);
@@ -157,6 +158,15 @@ TEST(MaterialTest, SearchesAllMaterials) {
   // "Plastic" starts with "pla", but the other plastics don't fit
   EXPECT_EQ(SearchMaterials("pla").size(), 2U);
   EXPECT_EQ(SearchMaterials("gold").size(), MaterialsInFamily("Gold").size());
+}
+
+TEST(MaterialTest, OnlyPlasticsArePrintable) {
+  EXPECT_TRUE(IsPrintable(FindMaterial("Plastic", "PLA")));
+  EXPECT_TRUE(IsPrintable(FindMaterial("Reinforced plastic", "PLA-CF")));
+  EXPECT_FALSE(IsPrintable(FindMaterial("Laminate", "FR-4")));
+  EXPECT_FALSE(IsPrintable(FindMaterial("Steel", "A36")));
+  EXPECT_FALSE(IsPrintable(
+      CustomMaterial(units::density::kilograms_per_cubic_meter_t{1240})));
 }
 
 TEST(MaterialTest, MakesCustomMaterials) {

@@ -407,6 +407,13 @@ TEST(BackendTest, EstimatesPrintedMass) {
   Select(backend, "Square bar", "Steel", "A36");
   EXPECT_FALSE(backend.IsPrintable());
   EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.SetMaterialIndex(backend.GetMaterials().indexOf("Custom density"));
+  backend.setDensity(1240);
+  backend.setDimension(0, 0.02);
+  backend.setDimension(1, 0.02);
+  EXPECT_TRUE(backend.GetResult().contains("mass"));
+  EXPECT_FALSE(backend.IsPrintable());
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
   backend.reset();
   EXPECT_TRUE(std::isnan(backend.GetPrintInfill()));
 }

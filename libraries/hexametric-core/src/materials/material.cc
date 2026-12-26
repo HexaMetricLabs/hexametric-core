@@ -303,6 +303,16 @@ const Row kRows[] = {
      "https://www.cooksongold.com/downloads/files/bullion/9ctHW_properties_sheet.pdf", 0.375},
     {"Gold", "8k Yellow", 10600, 1123.15, {}, {}, {},
      "https://www.agosi.de/wp-content/uploads/2015/09/AG_AgosiFibel.pdf", 0.333},
+    // Laminate
+    {"Laminate", "Carbon fibre fabric", 1600, {}, 0.1, {}, 70,
+     "http://www.performance-composites.com/carbonfibre/mechanicalproperties_2.asp",
+     {}, {"CFRP", "Carbon fiber fabric", "EP-CF"}},
+    {"Laminate", "FR-4", 1800, {}, 0.17, 0.32, 23.4,
+     "https://en.wikipedia.org/wiki/FR-4",
+     {}, {"G10"}, 443.15},
+    {"Laminate", "Glass fibre fabric", 1900, {}, 0.2, {}, 25,
+     "http://www.performance-composites.com/carbonfibre/mechanicalproperties_2.asp",
+     {}, {"GFRP", "Glass fiber fabric", "EP-GF"}},
     // Magnesium
     {"Magnesium", "AZ31B", 1770, {}, 0.35, 96, 44.8,
      "https://www.azom.com/article.aspx?ArticleID=6707",
@@ -463,15 +473,6 @@ const Row kRows[] = {
     {"Platinum", "850 Palladium", 19100, 2003.15, {}, {}, {},
      "https://matthey.com/markets/other-industrial/jewellery", 0.85},
     // Reinforced plastic
-    {"Reinforced plastic", "Carbon fibre fabric", 1600, {}, 0.1, {}, 70,
-     "http://www.performance-composites.com/carbonfibre/mechanicalproperties_2.asp",
-     {}, {"CFRP", "Carbon fiber fabric", "EP-CF"}},
-    {"Reinforced plastic", "FR-4", 1800, {}, 0.17, 0.32, 23.4,
-     "https://en.wikipedia.org/wiki/FR-4",
-     {}, {"G10"}, 443.15},
-    {"Reinforced plastic", "Glass fibre fabric", 1900, {}, 0.2, {}, 25,
-     "http://www.performance-composites.com/carbonfibre/mechanicalproperties_2.asp",
-     {}, {"GFRP", "Glass fiber fabric", "EP-GF"}},
     {"Reinforced plastic", "PA6-GF30", 1360, 491.15, {}, 0.41, 5.7,
      "https://www.ensingerplastics.com/en/shapes/pa6-tecamid-6-gf30-black",
      {}, {}, 322.15},
@@ -891,6 +892,11 @@ std::vector<const Material*> SearchMaterials(std::string_view text) {
     }
   }
   return materials;
+}
+
+bool IsPrintable(const Material& material) {
+  return material.family == "Plastic" ||
+         material.family == "Reinforced plastic";
 }
 
 Material CustomMaterial(units::density::kilograms_per_cubic_meter_t density) {

@@ -76,6 +76,9 @@ if(BUILD_TESTS)
   add_cli_test(printed_default_shell "Printed mass +0\\.004[0-9]+ kg" --unit cm --shape square-bar
     --side 2 --length 2 ${PLA} --infill 20)
   add_cli_test(invalid_infill "Infill must be between 0 and 100 %" ${CUBE} ${PLA} --infill 101)
+  add_cli_test(infill_of_steel "--infill only works with plastics" ${CUBE} --material steel --grade a36
+    --infill 20)
+  add_cli_test(infill_of_density "--infill only works with plastics" ${CUBE} --density 1000 --infill 20)
   add_cli_test(shell_only "--shell needs --infill" ${CUBE} ${PLA} --shell 1)
 
   # PASS_REGULAR_EXPRESSION ignores the exit code, so check it separately

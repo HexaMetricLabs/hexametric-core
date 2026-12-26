@@ -17,7 +17,7 @@ hexametric-cli --list
 
 STL models must be closed. They don't store their unit, so set it with `--unit` if it isn't mm. A DXF drawing is the outline of the part, which is extruded by `--thickness`. It can be made of lines, arcs, circles, ellipses or polylines. Closed outlines inside of another one are holes. Splines and blocks aren't supported.
 
-`--infill` estimates the mass of a 3D printed part, in percent. The walls, top and bottom are solid and as thick as `--shell`, 1.2 mm by default. Supports are not included, and small parts come out slightly too heavy.
+`--infill` estimates the mass of a 3D printed part, in percent. It only works with plastics. The walls, top and bottom are solid and as thick as `--shell`, 1.2 mm by default. Supports are not included, and small parts come out slightly too heavy.
 
 Set a price with `--price-per-g`, `--price-per-kg` or `--price-per-ozt` (troy ounce) to get the cost. Gold, silver, platinum and palladium take the price of the pure metal, and only the pure part is counted: 75 % for 18k gold. The price is not looked up online, and the cost doesn't include work or waste.
 

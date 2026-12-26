@@ -74,6 +74,12 @@ const Material& FindMaterial(std::string_view family, std::string_view grade);
 std::vector<const Material*> SearchMaterials(std::string_view text);
 
 /**
+ * @brief True for plastics, which can be 3D printed with an infill. Laminates
+ * and custom materials are not included.
+ */
+bool IsPrintable(const Material& material);
+
+/**
  * @brief A material that isn't in the table. Its grade and source are empty.
  *
  * @throws std::invalid_argument if the density isn't above 0
