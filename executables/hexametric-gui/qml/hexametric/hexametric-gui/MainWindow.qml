@@ -3,56 +3,288 @@ import QtQuick.Window 2.15
 import QtQuick.Controls 2.15
 
 /**
-* HexaMetric GUI Main Window
+* HexaMetric GUI Main Window: inputs, drawing of the part and results
 */
-Window {
+ApplicationWindow {
   id: root
 
-  width: 1920
-  height: 1080
-  visible: true
-  title: "HexaMetric GUI Application"
+  // Results use the larger unit that belongs to the selected length unit
+  readonly property var units: [
+    {name: "mm", meters: 0.001, big: "cm", bigMeters: 0.01},
+    {name: "cm", meters: 0.01, big: "cm", bigMeters: 0.01},
+    {name: "m", meters: 1, big: "m", bigMeters: 1},
+    {name: "in", meters: 0.0254, big: "in", bigMeters: 0.0254}
+  ]
+  readonly property var unit: units[unitBox.currentIndex]
+  readonly property var result: backend.result
+
+  readonly property string massText: format(result.mass, "kg")
+  readonly property string volumeText:
+    format(scaled(result.volume, Math.pow(unit.bigMeters, 3)), unit.big + "³")
+  readonly property string areaText:
+    format(scaled(result.surfaceArea, Math.pow(unit.bigMeters, 2)), unit.big + "²")
+
+  function scaled(value, factor) {
+    return value === undefined ? undefined : value / factor
+  }
+
+  function format(value, unitName) {
+    if (value === undefined) {
+      return "–"
+    }
+    var size = Math.abs(value)
+    var text
+    if (size >= 1e7 || size < 1e-3) {
+      text = value.toExponential(3)
+    } else if (size >= 1000) {
+      text = value.toFixed(1)
+    } else if (size >= 1) {
+      text = value.toFixed(3)
+    } else {
+      text = value.toPrecision(4)
+    }
+    return text + " " + unitName
+  }
+
+  // Material values are shown as stored, without padding zeros
+  function plain(value, unitName) {
+    return value === undefined ? "–"
+                               : Number(value.toPrecision(6)) + (unitName ? " " + unitName : "")
+  }
+
+  function lengthText(meters) {
+    return Number((meters / unit.meters).toPrecision(6)) + " " + unit.name
+  }
+
+  function summary() {
+    return "Shape: " + shapeBox.currentText
+      + "\nRadius: " + lengthText(backend.radius)
+      + "\nLength: " + lengthText(backend.length)
+      + "\nMaterial: " + materialBox.currentText + ", " + gradeBox.currentText
+      + "\nMass: " + massText
+      + "\nVolume: " + volumeText
+      + "\nSurface area: " + areaText
+  }
+
+  width: 1200
+  height: 760
+  minimumWidth: 960
+  minimumHeight: 600
+  title: "HexaMetric"
   color: "#1B1E23"
+  font.pixelSize: 15
 
-  ComboBox {
-    id: material
-    x: 50
-    y: 50
-    width: 200
-    currentIndex: (model.length - 1)
-    model: backend.getMaterials()
+  palette.window: "#262B32"
+  palette.windowText: "#E8ECF0"
+  palette.base: "#1B1E23"
+  palette.text: "#E8ECF0"
+  palette.button: "#343B45"
+  palette.buttonText: "#E8ECF0"
+  palette.highlight: "#3D7EBF"
+  palette.highlightedText: "#FFFFFF"
 
-    onCurrentIndexChanged: {
-      var selectedOption = model[currentIndex]
-      console.log("Selected material:", selectedOption)
+  Component.onCompleted: console.log("Ready, mass:", massText)
+
+  header: Rectangle {
+    height: 56
+    color: "#262B32"
+
+    Label {
+      anchors.left: parent.left
+      anchors.leftMargin: 20
+      anchors.verticalCenter: parent.verticalCenter
+      text: "HexaMetric"
+      font.pixelSize: 20
+      font.bold: true
+    }
+
+    Row {
+      anchors.right: parent.right
+      anchors.rightMargin: 20
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: 10
+
+      Label {
+        anchors.verticalCenter: parent.verticalCenter
+        text: "Units"
+      }
+
+      ComboBox {
+        id: unitBox
+        width: 90
+        height: 32
+        model: root.units.map(function (unit) { return unit.name })
+        Accessible.name: "Units"
+      }
+
+      Button {
+        id: copyButton
+        width: 120
+        height: 32
+        opacity: enabled ? 1 : 0.4
+        text: copiedTimer.running ? "Copied" : "Copy results"
+        enabled: root.result.mass !== undefined
+        onClicked: {
+          backend.copyToClipboard(root.summary())
+          copiedTimer.restart()
+        }
+
+        Timer {
+          id: copiedTimer
+          interval: 1500
+        }
+      }
     }
   }
 
-  ComboBox {
-    id: material_type
-    x: 300
-    y: 50
-    width: 200
-    currentIndex: (model.length - 1)
-    model: backend.getMaterialTypes()
+  // Inputs
+  Rectangle {
+    id: inputs
+    anchors.left: parent.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.margins: 12
+    width: 300
+    radius: 6
+    color: "#262B32"
 
-    onCurrentIndexChanged: {
-      var selectedOption = model[currentIndex]
-      console.log("Selected material type:", selectedOption)
+    Column {
+      anchors.fill: parent
+      anchors.margins: 20
+      spacing: 10
+
+      SectionLabel { text: "Shape" }
+
+      ComboBox {
+        id: shapeBox
+        width: parent.width
+        height: 32
+        model: backend.shapes
+        Accessible.name: "Shape"
+      }
+
+      Item { width: 1; height: 8 }
+
+      SectionLabel { text: "Dimensions" }
+
+      DimensionField {
+        label: "Radius"
+        unit: root.unit.name
+        metersPerUnit: root.unit.meters
+        meters: backend.radius
+        onEdited: backend.radius = meters
+      }
+
+      DimensionField {
+        label: "Length"
+        unit: root.unit.name
+        metersPerUnit: root.unit.meters
+        meters: backend.length
+        onEdited: backend.length = meters
+      }
+
+      Item { width: 1; height: 8 }
+
+      SectionLabel { text: "Material" }
+
+      ComboBox {
+        id: materialBox
+        width: parent.width
+        height: 32
+        model: backend.materials
+        Accessible.name: "Material"
+        onActivated: backend.materialIndex = index
+      }
+
+      Label { text: "Grade" }
+
+      ComboBox {
+        id: gradeBox
+        width: parent.width
+        height: 32
+        model: backend.grades
+        Accessible.name: "Grade"
+        onActivated: backend.gradeIndex = index
+      }
     }
   }
 
-  ComboBox {
-    id: shape
-    x: 550
-    y: 50
-    width: 200
-    currentIndex: (model.length - 1)
-    model: backend.getShapes()
+  // Drawing
+  CylinderView {
+    anchors.left: inputs.right
+    anchors.right: results.left
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.margins: 12
+    radius: backend.radius
+    length: backend.length
+    radiusText: root.lengthText(backend.radius)
+    lengthText: root.lengthText(backend.length)
+  }
 
-    onCurrentIndexChanged: {
-      var selectedOption = model[currentIndex]
-      console.log("Selected shape:", selectedOption)
+  // Results
+  Rectangle {
+    id: results
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.margins: 12
+    width: 310
+    radius: 6
+    color: "#262B32"
+
+    Column {
+      anchors.fill: parent
+      anchors.margins: 20
+      spacing: 6
+
+      SectionLabel { text: "Mass" }
+
+      Label {
+        width: parent.width
+        text: root.massText
+        font.pixelSize: 36
+        font.bold: true
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 18
+      }
+
+      Label {
+        width: parent.width
+        visible: !root.result.materialValid
+        text: "HexaMetric has no real data for this grade yet, so the mass can't be calculated."
+        color: "#FFC46B"
+        wrapMode: Text.WordWrap
+      }
+
+      ResultRow { label: "Volume"; value: root.volumeText }
+      ResultRow { label: "Surface area"; value: root.areaText }
+
+      Item { width: 1; height: 12 }
+
+      SectionLabel { text: "Material properties" }
+
+      ResultRow {
+        label: "Density"
+        value: root.plain(root.result.density, "kg/m³")
+      }
+      ResultRow {
+        label: "Melting point"
+        value: root.plain(root.result.meltingPoint === undefined
+                          ? undefined : root.result.meltingPoint - 273.15, "°C")
+      }
+      ResultRow {
+        label: "Poisson's ratio"
+        value: root.plain(root.result.poissonsRatio)
+      }
+      ResultRow {
+        label: "Elastic modulus"
+        value: root.plain(root.scaled(root.result.elasticModulus, 1e9), "GPa")
+      }
+      ResultRow {
+        label: "Thermal conductivity"
+        value: root.plain(root.result.thermalConductivity, "W/(m·K)")
+      }
     }
   }
 }

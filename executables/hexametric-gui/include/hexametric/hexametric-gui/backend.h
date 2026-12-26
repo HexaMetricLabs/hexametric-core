@@ -1,7 +1,7 @@
 /**
  * @file backend.h
  * @author Mergim Halimi (m.halimi123@gmail.com)
- * @brief @todo(jimmyhalimi): Add brief.
+ * @brief Connects the QML user interface to hexametric-core.
  * @version 0.1
  * @date 2023-05-20
  *
@@ -28,28 +28,43 @@
  */
 #ifndef HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_
 #define HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_
-#include <hexametric/hexametric-core/interface/object_interface.h> // for Object<T, U>
 #include <hexametric/hexametric-core/materials/alloy_coppers.h> // for AlloyCoppers
-#include <hexametric/hexametric-core/materials/material.h> // for Material<T>
-#include <hexametric/hexametric-core/shapes/cylinder.h> // for Cylinder
-#include <hexametric/hexametric-core/shapes/shape.h>    // for Shape<T>
+#include <hexametric/hexametric-core/materials/alloy_steels.h> // for AlloySteels
+#include <hexametric/hexametric-core/materials/aluminium.h>    // for Aluminium
+#include <hexametric/hexametric-core/materials/brass.h>        // for Brass
 
 #include <QObject>     // for QObject
-#include <QQmlEngine>  // for QQmlEngine
+#include <QString>     // for QString
 #include <QStringList> // for QStringList
+#include <QVariantMap> // for QVariantMap
 #include <memory>      // for std::unique_ptr
+#include <variant>     // for std::variant
 
 namespace hexametric::gui {
 /**
- * @brief This class is responsible to creating all the variables needed for
- * HexaMetric functioning
+ * @brief Holds the selected shape, dimensions and material, and calculates the
+ * part properties with hexametric-core whenever one of them changes.
+ *
+ * All values are in SI units. Unit conversion and formatting is done in QML.
  */
 class Backend : public QObject {
   Q_OBJECT
+  Q_PROPERTY(QStringList shapes READ GetShapes CONSTANT)
+  Q_PROPERTY(QStringList materials READ GetMaterials CONSTANT)
+  Q_PROPERTY(QStringList grades READ GetGrades NOTIFY materialChanged)
+  Q_PROPERTY(int materialIndex READ GetMaterialIndex WRITE SetMaterialIndex
+                 NOTIFY materialChanged)
+  Q_PROPERTY(
+      int gradeIndex READ GetGradeIndex WRITE SetGradeIndex NOTIFY gradeChanged)
+  Q_PROPERTY(
+      double radius READ GetRadius WRITE SetRadius NOTIFY dimensionsChanged)
+  Q_PROPERTY(
+      double length READ GetLength WRITE SetLength NOTIFY dimensionsChanged)
+  Q_PROPERTY(QVariantMap result READ GetResult NOTIFY resultChanged)
 
  public:
   /**
-   * @brief Construct a new Backend object
+   * @brief Construct a new Backend object with a default part
    *
    * @param parent
    */
@@ -58,71 +73,94 @@ class Backend : public QObject {
   /**
    * @brief Destroy the Backend object
    */
-  ~Backend() override;
+  ~Backend() override = default;
 
-  /**
-   * @brief Get the Materials object
-   *
-   * @return Q_INVOKABLE
-   */
-  Q_INVOKABLE QStringList getMaterials();
-
-  /**
-   * @brief Get the Material Types object
-   *
-   * @return Q_INVOKABLE
-   */
-  Q_INVOKABLE QStringList getMaterialTypes();
-
-  /**
-   * @brief Get the Shapes object
-   *
-   * @return Q_INVOKABLE
-   */
-  Q_INVOKABLE QStringList getShapes();
-
-  /**
-   * @brief Delete copy constructor
-   */
   Backend(const Backend&) = delete;
-
-  /**
-   * @brief Delete move constructor
-   */
   Backend(Backend&&) = delete;
-
-  /**
-   * @brief Delete assignment operator
-   */
   Backend& operator=(const Backend&) = delete;
-
-  /**
-   * @brief Delete move assignment operator
-   */
   Backend& operator=(Backend&&) = delete;
 
   /**
-   * @brief @todo(jimmyhalimi): Add doxy documentation.
-   *
-   * @param qml_engine
+   * @brief Names of the shapes that hexametric-core can calculate
    */
-  void Initialize(QQmlEngine* qml_engine = nullptr);
+  [[nodiscard]] QStringList GetShapes() const;
+
+  /**
+   * @brief Names of the material families
+   */
+  [[nodiscard]] QStringList GetMaterials() const;
+
+  /**
+   * @brief Names of the grades in the selected material family
+   */
+  [[nodiscard]] QStringList GetGrades() const;
+
+  [[nodiscard]] int GetMaterialIndex() const { return material_index_; }
+  [[nodiscard]] int GetGradeIndex() const { return grade_index_; }
+  [[nodiscard]] double GetRadius() const { return radius_; }
+  [[nodiscard]] double GetLength() const { return length_; }
+
+  /**
+   * @brief Calculated properties of the current part
+   *
+   * `dimensionsValid` tells if `volume` and `surfaceArea` are present.
+   * `materialValid` tells if the material properties are present, it is false
+   * for grades that only have placeholder values in hexametric-core.
+   * `mass` is present if both are true.
+   */
+  [[nodiscard]] QVariantMap GetResult() const { return result_; }
+
+  /**
+   * @brief Select a material family, this also selects its first grade
+   */
+  void SetMaterialIndex(int index);
+
+  void SetGradeIndex(int index);
+
+  /**
+   * @brief Set the radius in meters. NaN marks an invalid input.
+   */
+  void SetRadius(double radius);
+
+  /**
+   * @brief Set the length in meters. NaN marks an invalid input.
+   */
+  void SetLength(double length);
+
+  /**
+   * @brief Put text on the system clipboard
+   */
+  Q_INVOKABLE void copyToClipboard(const QString& text) const;
+
+ signals:
+  void materialChanged();
+  void gradeChanged();
+  void dimensionsChanged();
+  void resultChanged();
 
  private:
-  std::unique_ptr<hexametric::core::shapes::Shape<
-      hexametric::core::shapes::Cylinder>>
-      shape_;
+  using Material =
+      std::variant<std::unique_ptr<hexametric::core::materials::AlloyCoppers>,
+                   std::unique_ptr<hexametric::core::materials::AlloySteels>,
+                   std::unique_ptr<hexametric::core::materials::Aluminium>,
+                   std::unique_ptr<hexametric::core::materials::Brass>>;
 
-  std::unique_ptr<hexametric::core::materials::Material<
-      hexametric::core::materials::AlloyCoppers>>
-      material_;
+  /**
+   * @brief Create the core material for the selected family and grade
+   */
+  void LoadMaterial();
 
-  std::unique_ptr<hexametric::core::interface::Object<
-      hexametric::core::shapes::Shape<
-          hexametric::core::shapes::Cylinder>,
-      hexametric::core::materials::Material<
-          hexametric::core::materials::AlloyCoppers>>>
-      object_;
+  /**
+   * @brief Recalculate the result
+   */
+  void Calculate();
+
+  int material_index_{0};
+  int grade_index_{0};
+  double radius_{0.1};
+  double length_{0.2};
+  Material material_;
+  QVariantMap result_;
 };
 } // namespace hexametric::gui
 #endif // HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_
