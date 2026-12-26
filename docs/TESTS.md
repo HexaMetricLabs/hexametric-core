@@ -6,7 +6,7 @@ Tests for the HexaMetric core codebase are created using the
 
 ## Project Structure
 
-Every library under the `$HEXAMETRIC_SOURCE/libraries` folder has to contain a
+Every library under the `libraries` folder has to contain a
 `tests` subfolder which will contain its `CMakeLists.txt` file, defining all
 the tests, and all the necessary source files.
 
