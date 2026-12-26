@@ -63,6 +63,20 @@ double ToKilograms(const QString& unit) {
   return unit == "g" ? 1e-3 : unit == "ozt" ? 0.0311034768 : 1;
 }
 
+QVariantMap ToEntry(const materials::Material& material, int material_index,
+                    int grade_index) {
+  QStringList aliases;
+  for (const auto& alias : material.aliases) {
+    aliases.push_back(ToQString(alias));
+  }
+  return {{"family", ToQString(material.family)},
+          {"grade", ToQString(material.grade)},
+          {"aliases", aliases.join(", ")},
+          {"density", material.density.to<double>()},
+          {"materialIndex", material_index},
+          {"gradeIndex", grade_index}};
+}
+
 /**
  * @brief Join names to "a, b and c"
  */
@@ -370,6 +384,22 @@ void Backend::SetGradeIndex(int index) {
   Calculate();
 }
 
+QVariantList Backend::listMaterials(int material_index) const {
+  QVariantList list;
+  const auto families = materials::MaterialFamilies();
+  for (int family = 0; family < static_cast<int>(families.size()); ++family) {
+    if (material_index >= 0 && material_index != family) {
+      continue;
+    }
+    int grade = 0;
+    for (const auto& material :
+         materials::MaterialsInFamily(families[family])) {
+      list.push_back(ToEntry(material, family, grade++));
+    }
+  }
+  return list;
+}
+
 QVariantList Backend::searchMaterials(const QString& text) const {
   QVariantList list;
   const auto families = GetMaterials();
@@ -379,11 +409,9 @@ QVariantList Backend::searchMaterials(const QString& text) const {
                                     [material](const auto& other) {
                                       return other.grade == material->grade;
                                     });
-    list.push_back(QVariantMap{
-        {"title", ToQString(material->grade)},
-        {"detail", ToQString(material->family)},
-        {"materialIndex", families.indexOf(ToQString(material->family))},
-        {"gradeIndex", static_cast<int>(grade - grades.begin())}});
+    list.push_back(ToEntry(*material,
+                           families.indexOf(ToQString(material->family)),
+                           static_cast<int>(grade - grades.begin())));
   }
   return list;
 }

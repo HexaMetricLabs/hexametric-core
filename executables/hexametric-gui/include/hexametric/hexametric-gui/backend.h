@@ -220,9 +220,17 @@ class Backend : public QObject {
   void SetGradeIndex(int index);
 
   /**
+   * @brief All grades of a family, or of all families if the index is -1
+   *
+   * Each one has a "family", a "grade", "aliases", a "density" in kg/m^3, a
+   * "materialIndex" and a "gradeIndex".
+   */
+  Q_INVOKABLE QVariantList listMaterials(int material_index) const;
+
+  /**
    * @brief Find grades in all families, the best matches come first
    *
-   * Each one has a "title", a "detail", a "materialIndex" and a "gradeIndex".
+   * The entries are the same as in listMaterials().
    */
   Q_INVOKABLE QVariantList searchMaterials(const QString& text) const;
 

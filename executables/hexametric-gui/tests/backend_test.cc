@@ -445,11 +445,34 @@ TEST(BackendTest, SearchesMaterials) {
   const auto found = backend.searchMaterials("1.4404");
   ASSERT_EQ(found.size(), 1);
   const auto entry = found[0].toMap();
-  EXPECT_EQ(entry["title"], "316L");
-  EXPECT_EQ(entry["detail"], "Stainless steel");
+  EXPECT_EQ(entry["grade"], "316L");
+  EXPECT_EQ(entry["family"], "Stainless steel");
+  EXPECT_TRUE(entry["aliases"].toString().contains("1.4404"));
+  EXPECT_GT(entry["density"].toDouble(), 0);
   backend.SetMaterialIndex(entry["materialIndex"].toInt());
   backend.SetGradeIndex(entry["gradeIndex"].toInt());
   EXPECT_EQ(backend.GetMaterialProperties()["grade"], "316L");
+}
+
+TEST(BackendTest, ListsMaterials) {
+  Backend backend;
+  const auto all = backend.listMaterials(-1);
+  EXPECT_EQ(all.size(), 209);
+  int sum = 0;
+  for (int family = 0; family < backend.GetMaterials().size(); ++family) {
+    sum += backend.listMaterials(family).size();
+  }
+  EXPECT_EQ(sum, all.size());
+  // The indices select the same grade
+  for (const auto& item : all) {
+    const auto entry = item.toMap();
+    backend.SetMaterialIndex(entry["materialIndex"].toInt());
+    backend.SetGradeIndex(entry["gradeIndex"].toInt());
+    const auto material = backend.GetMaterialProperties();
+    EXPECT_EQ(material["family"], entry["family"]);
+    EXPECT_EQ(material["grade"], entry["grade"]);
+    EXPECT_EQ(material["density"], entry["density"]);
+  }
 }
 
 TEST(BackendTest, EstimatesPrintedMass) {

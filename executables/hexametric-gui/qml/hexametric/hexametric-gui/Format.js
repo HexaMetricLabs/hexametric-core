@@ -8,6 +8,8 @@ var lengthUnits = [
   {name: "in", meters: 0.0254, big: "in", bigMeters: 0.0254}
 ]
 
+var currencies = ["EUR", "USD", "GBP", "CHF"]
+
 /**
  * Five significant digits, but never fewer than the digits before the point.
  * Returns an empty text if the value isn't known.
@@ -33,6 +35,15 @@ function plain(value) {
   return value === undefined ? "" : String(Number(value.toPrecision(6)))
 }
 
+/** Like plain, with thousands separators for the screen */
+function grouped(value) {
+  var parts = plain(value).split(".")
+  if (parts[0]) {
+    parts[0] = Number(parts[0]).toLocaleString(Qt.locale("en_US"), "f", 0)
+  }
+  return parts.join(".")
+}
+
 function money(value, grouped) {
   if (value === undefined) {
     return ""
@@ -55,4 +66,23 @@ function links(source) {
     var site = address.replace(/^https?:\/\/(www\.)?/, "").split("/")[0]
     return "<a href=\"" + address + "\">" + site + "</a>"
   }).join(", ")
+}
+
+function fileSize(bytes) {
+  return bytes < 1e6 ? Math.max(1, Math.round(bytes / 1e3)) + " kB" : (bytes / 1e6).toFixed(1) + " MB"
+}
+
+function count(value, name) {
+  return value.toLocaleString(Qt.locale("en_US"), "f", 0) + " " + name + (value === 1 ? "" : "s")
+}
+
+/** Content of a file from backend.fileInfo */
+function fileContent(info) {
+  return info.triangles !== undefined ? count(info.triangles, "triangle") : count(info.outlines, "outline")
+}
+
+/** Name of a length unit in meters */
+function unitName(meters) {
+  var unit = lengthUnits.find(function (unit) { return Math.abs(unit.meters - meters) < 1e-9 * meters })
+  return unit ? unit.name : plain(meters) + " m"
 }

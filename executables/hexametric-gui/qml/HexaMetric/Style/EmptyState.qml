@@ -13,22 +13,30 @@ Column {
 
   spacing: Theme.spacing
 
-  Icon {
-    id: icon
+  Rectangle {
     anchors.horizontalCenter: parent.horizontalCenter
-    width: 40
-    color: root.error ? Theme.error : Theme.textDisabled
+    width: 80
+    height: 80
+    radius: Theme.radiusLarge
+    color: Theme.surfaceContainer
+
+    Icon {
+      id: icon
+      anchors.centerIn: parent
+      width: Theme.iconSizeLarge
+      color: root.error ? Theme.error : Theme.primary
+    }
   }
 
-  Item { width: 1; height: 1 }
+  Item { width: 1; height: Theme.spacingSmall }
 
   Text {
     id: titleLabel
     width: parent.width
     horizontalAlignment: Text.AlignHCenter
     color: Theme.text
-    font.pixelSize: Theme.fontTitle
-    font.weight: Font.DemiBold
+    font.pixelSize: Theme.fontHeadline
+    font.weight: Font.Medium
     wrapMode: Text.WordWrap
   }
 
@@ -36,9 +44,11 @@ Column {
     id: textLabel
     width: parent.width
     horizontalAlignment: Text.AlignHCenter
-    color: Theme.textSecondary
+    color: root.error ? Theme.error : Theme.textSecondary
     font.pixelSize: Theme.fontBody
-    lineHeight: 1.2
+    lineHeight: 1.25
+    // Keeps what follows on whole pixels
+    height: Math.ceil(implicitHeight)
     wrapMode: Text.WordWrap
   }
 }

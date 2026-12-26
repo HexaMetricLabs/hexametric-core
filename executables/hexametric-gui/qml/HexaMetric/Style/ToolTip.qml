@@ -7,25 +7,41 @@ import QtQuick.Templates 2.15 as T
 T.ToolTip {
   id: root
 
+  property string shortcut
+
   x: parent ? (parent.width - implicitWidth) / 2 : 0
   y: parent ? parent.height + 6 : 0
-  implicitWidth: contentItem.implicitWidth + 2 * padding
-  implicitHeight: contentItem.implicitHeight + 2 * padding
+  implicitWidth: contentItem.implicitWidth + 2 * horizontalPadding
+  implicitHeight: contentItem.implicitHeight + 2 * verticalPadding
   margins: 6
-  padding: 6
+  horizontalPadding: 8
+  verticalPadding: 5
   delay: Theme.toolTipDelay
   closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutsideParent
 
-  contentItem: Text {
-    text: root.text
-    textFormat: Text.PlainText
-    color: Theme.text
-    font.pixelSize: Theme.fontSmall
+  enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durationShort } }
+
+  contentItem: Row {
+    spacing: Theme.spacing
+
+    Text {
+      text: root.text
+      textFormat: Text.PlainText
+      color: Theme.textOnInverse
+      font.pixelSize: Theme.fontSmall
+    }
+
+    Text {
+      visible: text !== ""
+      text: root.shortcut
+      color: Theme.textOnInverse
+      opacity: 0.7
+      font.pixelSize: Theme.fontSmall
+    }
   }
 
   background: Rectangle {
-    color: Theme.control
-    border.color: Theme.controlBorder
-    radius: Theme.radius
+    color: Theme.inverseSurface
+    radius: Theme.radiusSmall
   }
 }

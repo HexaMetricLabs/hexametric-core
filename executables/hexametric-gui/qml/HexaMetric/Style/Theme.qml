@@ -87,19 +87,4 @@ QtObject {
   readonly property int durationShort: 120
   readonly property int durationMedium: 180
   readonly property int toolTipDelay: 600
-
-  // Used until the window has the new design
-  readonly property color canvas: "#14171B"
-  readonly property color control: "#2A3038"
-  readonly property color controlHover: "#353C46"
-  readonly property color controlPressed: "#22272E"
-  readonly property color field: "#14171B"
-  readonly property color separator: "#323942"
-  readonly property color controlBorder: "#6A7785"
-  readonly property color controlBorderHover: "#7E8B99"
-  readonly property color textOnAccent: "#FFFFFF"
-  readonly property color accent: "#5B9FE3"
-  readonly property color accentFill: "#2B6CB0"
-  readonly property int fontResult: 18
-  readonly property int fontHero: 30
 }

@@ -61,15 +61,15 @@ Item {
     id: field
     width: parent.width
     height: Theme.controlHeight
-    leftPadding: 8
-    rightPadding: suffixLabel.text ? suffixLabel.width + 14 : 8
+    leftPadding: Theme.controlPadding
+    rightPadding: suffixLabel.text ? suffixLabel.width + 16 : 10
     horizontalAlignment: TextInput.AlignRight
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
     hoverEnabled: true
     color: root.invalid && root.showError ? Theme.error : enabled ? Theme.text : Theme.textDisabled
-    selectionColor: Theme.accentFill
-    selectedTextColor: Theme.textOnAccent
+    selectionColor: Theme.primaryContainer
+    selectedTextColor: Theme.textOnPrimaryContainer
     font.pixelSize: Theme.fontBody
     inputMethodHints: Qt.ImhFormattedNumbersOnly
     Accessible.name: root.name
@@ -95,14 +95,9 @@ Item {
       onTriggered: root.showError = true
     }
 
-    background: Rectangle {
-      radius: Theme.radius
-      color: field.enabled ? Theme.field : "transparent"
-      border.width: field.activeFocus ? 2 : 1
-      border.color: root.invalid && root.showError
-        ? Theme.error : field.activeFocus
-          ? Theme.accent : !field.enabled
-            ? Theme.separator : field.hovered ? Theme.controlBorderHover : Theme.controlBorder
+    background: FieldFrame {
+      control: field
+      invalid: root.invalid && root.showError
     }
 
     Text {
@@ -115,17 +110,16 @@ Item {
       text: "e.g. " + Number((root.example / root.factor).toPrecision(2))
       color: Theme.textMuted
       font.pixelSize: Theme.fontBody
-      font.italic: true
       elide: Text.ElideRight
     }
 
     Text {
       id: suffixLabel
       anchors.right: parent.right
-      anchors.rightMargin: 8
+      anchors.rightMargin: Theme.controlPadding
       anchors.verticalCenter: parent.verticalCenter
       text: root.suffix
-      color: Theme.textSecondary
+      color: field.enabled ? Theme.textSecondary : Theme.textDisabled
       font.pixelSize: Theme.fontBody
     }
   }

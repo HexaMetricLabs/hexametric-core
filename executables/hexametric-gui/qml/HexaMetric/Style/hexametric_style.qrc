@@ -4,28 +4,27 @@
         <file>Theme.qml</file>
         <file>Button.qml</file>
         <file>ComboBox.qml</file>
+        <file>Dialog.qml</file>
         <file>EmptyState.qml</file>
+        <file>FieldFrame.qml</file>
+        <file>FloatingSurface.qml</file>
         <file>FormRow.qml</file>
         <file>Icon.qml</file>
         <file>Logo.qml</file>
-        <file>Message.qml</file>
-        <file>NumberInput.qml</file>
-        <file>ScrollPane.qml</file>
-        <file>ScrollIndicator.qml</file>
-        <file>SearchInput.qml</file>
-        <file>SectionHeader.qml</file>
-        <file>ToolTip.qml</file>
-        <file>ValueRow.qml</file>
-        <file>Dialog.qml</file>
-        <file>FieldFrame.qml</file>
-        <file>FloatingSurface.qml</file>
         <file>Menu.qml</file>
         <file>MenuItem.qml</file>
         <file>MenuSeparator.qml</file>
+        <file>Message.qml</file>
+        <file>NumberInput.qml</file>
+        <file>ScrollIndicator.qml</file>
+        <file>ScrollPane.qml</file>
+        <file>SearchInput.qml</file>
         <file>Section.qml</file>
         <file>SegmentedControl.qml</file>
         <file>StateLayer.qml</file>
         <file>Swatch.qml</file>
+        <file>ToolTip.qml</file>
+        <file>ValueRow.qml</file>
         <file>fonts/Roboto-Medium.ttf</file>
         <file>fonts/Roboto-Regular.ttf</file>
     </qresource>

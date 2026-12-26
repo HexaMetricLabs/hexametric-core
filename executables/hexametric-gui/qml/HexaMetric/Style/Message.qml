@@ -15,8 +15,8 @@ Item {
 
   Icon {
     id: icon
-    y: -1
     visible: root.error
+    width: 16
     name: "error"
     color: Theme.error
   }
@@ -27,7 +27,10 @@ Item {
     anchors.leftMargin: root.error ? icon.width + 6 : 0
     anchors.right: parent.right
     color: root.error ? Theme.error : Theme.textMuted
-    font.pixelSize: root.error ? Theme.fontBody : Theme.fontSmall
+    font.pixelSize: Theme.fontSmall
+    lineHeight: 1.2
+    // Keeps what follows on whole pixels
+    height: Math.ceil(implicitHeight)
     wrapMode: Text.WordWrap
   }
 }

@@ -3,7 +3,7 @@ import QtQuick.Window 2.15
 import QtQuick.Templates 2.15 as T
 
 /**
-* Flat drop-down list that can have no selection
+* Drop-down list that can have no selection
 *
 * Bind `selectedIndex` to the application state and change the state in
 * `onActivated`. The list then always shows what is really selected.
@@ -13,6 +13,8 @@ T.ComboBox {
 
   property int selectedIndex: -1
   property string placeholder
+  // Name of an icon for each entry, or empty
+  property var icons: []
 
   function showSelection() {
     currentIndex = selectedIndex
@@ -20,8 +22,8 @@ T.ComboBox {
 
   implicitWidth: 120
   implicitHeight: Theme.controlHeight
-  leftPadding: 8
-  rightPadding: 26
+  leftPadding: Theme.controlPadding
+  rightPadding: 28
   hoverEnabled: true
   font.pixelSize: Theme.fontBody
   displayText: selectedIndex >= 0 && selectedIndex < count ? textAt(selectedIndex) : placeholder
@@ -32,12 +34,24 @@ T.ComboBox {
   onCurrentIndexChanged: if (currentIndex !== selectedIndex) Qt.callLater(showSelection)
   Component.onCompleted: showSelection()
 
-  contentItem: Text {
-    text: root.displayText
-    font: root.font
-    color: !root.enabled ? Theme.textDisabled : root.selectedIndex < 0 ? Theme.textMuted : Theme.text
-    verticalAlignment: Text.AlignVCenter
-    elide: Text.ElideRight
+  contentItem: Item {
+    Icon {
+      id: selectedIcon
+      anchors.verticalCenter: parent.verticalCenter
+      visible: name !== ""
+      name: root.icons[root.selectedIndex] || ""
+      color: root.enabled ? Theme.primary : Theme.textDisabled
+    }
+
+    Text {
+      anchors.fill: parent
+      anchors.leftMargin: selectedIcon.visible ? selectedIcon.width + Theme.spacing : 0
+      text: root.displayText
+      font: root.font
+      color: !root.enabled ? Theme.textDisabled : root.selectedIndex < 0 ? Theme.textMuted : Theme.text
+      verticalAlignment: Text.AlignVCenter
+      elide: Text.ElideRight
+    }
   }
 
   indicator: Icon {
@@ -47,52 +61,70 @@ T.ComboBox {
     color: root.enabled ? Theme.textSecondary : Theme.textDisabled
   }
 
-  background: Rectangle {
-    radius: Theme.radius
-    color: !root.enabled ? "transparent" : root.hovered || root.down ? Theme.controlHover : Theme.control
-    border.width: root.activeFocus ? 2 : 1
-    border.color: root.activeFocus ? Theme.accent : root.enabled ? Theme.controlBorder : Theme.separator
-  }
+  background: FieldFrame { control: root }
 
   delegate: T.ItemDelegate {
     id: entry
     width: ListView.view ? ListView.view.width : 0
-    height: 26
-    leftPadding: 8
-    rightPadding: 26
+    height: Theme.controlHeightSmall
+    leftPadding: 6
+    rightPadding: 24
     text: modelData
     font: root.font
     hoverEnabled: true
     highlighted: root.highlightedIndex === index
 
-    contentItem: Text {
-      text: entry.text
-      font: entry.font
-      color: Theme.text
-      verticalAlignment: Text.AlignVCenter
-      elide: Text.ElideRight
+    contentItem: Item {
+      Icon {
+        id: entryIcon
+        anchors.verticalCenter: parent.verticalCenter
+        visible: name !== ""
+        name: root.icons[index] || ""
+        color: index === root.selectedIndex ? Theme.textOnPrimaryContainer : Theme.textSecondary
+      }
+
+      Text {
+        anchors.fill: parent
+        anchors.leftMargin: entryIcon.visible ? entryIcon.width + Theme.spacing : 0
+        text: entry.text
+        font: entry.font
+        color: index === root.selectedIndex ? Theme.textOnPrimaryContainer : Theme.text
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+      }
     }
 
     background: Rectangle {
-      color: entry.highlighted ? Theme.accentFill : "transparent"
+      radius: Theme.radiusSmall
+      color: index === root.selectedIndex ? Theme.primaryContainer : "transparent"
+
+      Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        color: Theme.text
+        opacity: entry.highlighted ? Theme.hoverOpacity : 0
+      }
 
       Icon {
         anchors.right: parent.right
-        anchors.rightMargin: 8
+        anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        width: 12
+        width: 14
         visible: index === root.selectedIndex
         name: "check"
+        color: Theme.textOnPrimaryContainer
       }
     }
   }
 
   popup: T.Popup {
-    y: root.height + 2
+    y: root.height + 4
     width: root.width
-    height: Math.min(contentItem.implicitHeight + 2 * padding, 400, root.Window.height - 2 * margins)
+    height: Math.min(contentItem.implicitHeight + 2 * padding, 520, root.Window.height - 2 * margins)
     margins: 8
-    padding: 1
+    padding: 4
+
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.durationShort } }
 
     contentItem: ListView {
       clip: true
@@ -105,10 +137,6 @@ T.ComboBox {
       T.ScrollBar.vertical: ScrollIndicator {}
     }
 
-    background: Rectangle {
-      color: Theme.surface
-      border.color: Theme.controlBorder
-      radius: Theme.radius
-    }
+    background: FloatingSurface {}
   }
 }

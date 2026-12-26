@@ -2,6 +2,7 @@ import QtQuick 2.15
 import HexaMetric 1.0
 import HexaMetric.Style 1.0 as Hx
 import "Format.js" as Format
+import "MaterialLook.js" as MaterialLook
 
 /**
 * 3D view of the geometry with its size, axes and view controls
@@ -15,6 +16,11 @@ Rectangle {
   readonly property bool ready: backend.geometryState === "ready"
   readonly property bool canDraw: GraphicsInfo.api !== GraphicsInfo.Software
   readonly property bool showsPart: ready && canDraw
+  readonly property var look: MaterialLook.look(backend.material.family, backend.material.grade)
+  // With their shortcuts Ctrl+1 to Ctrl+7
+  readonly property var views: ["isometric", "front", "top", "right", "back", "left", "bottom"]
+
+  signal shapeRequested()
 
   function showView(name) {
     part.showView(name)
@@ -24,20 +30,16 @@ Rectangle {
     part.fit()
   }
 
-  // Color of the part. Without a material it is neutral.
-  function materialColor(family, grade) {
-    if (family === "Gold" && grade) {
-      return grade.indexOf("White") >= 0 ? "#D9D6CC" : grade.indexOf("Rose") >= 0 ? "#D9A07E" : "#DDB345"
-    }
-    var colors = {
-      "Alloy copper": "#C27F55", "Copper": "#C8754A", "Brass": "#CDAE55", "Bronze": "#B08345",
-      "Gold": "#DDB345", "Silver": "#D5D8DC", "Platinum": "#C9CCCE", "Palladium": "#BFC2C4",
-      "Plastic": "#6F9FC8", "Aluminium": "#B9C1C9", "Titanium": "#9A9CA3"
-    }
-    return colors[family] || "#9DA8B3"
+  function toggleGrid() {
+    part.grid = !part.grid
+    backend.setUiSetting("grid", part.grid)
   }
 
-  color: Hx.Theme.canvas
+  function title(name) {
+    return name.charAt(0).toUpperCase() + name.slice(1)
+  }
+
+  color: Hx.Theme.background
   clip: true
 
   PartItem {
@@ -45,90 +47,217 @@ Rectangle {
     anchors.fill: parent
     visible: root.showsPart
     mesh: backend.mesh
-    color: root.materialColor(backend.material.family, backend.material.grade)
+    color: root.look.color
+    metalness: root.look.metalness
+    roughness: root.look.roughness
+    wireColor: Hx.Theme.textSecondary
+    gridColor: Hx.Theme.grid
+    gridUnit: root.unit.meters
+    duration: Hx.Theme.durationMedium
     onNavigated: hint.used = true
+    Component.onCompleted: {
+      perspective = String(backend.uiSetting("perspective", true)) === "true"
+      grid = String(backend.uiSetting("grid", true)) === "true"
+      renderMode = Number(backend.uiSetting("renderMode", PartItem.ShadedWithEdges))
+    }
   }
 
   // A new part starts in the default view
   Connections {
     target: backend
-    function onShapeChanged() { part.showView("isometric") }
-    function onFileChanged() { part.showView("isometric") }
+    function onShapeChanged() { part.showView("isometric", false) }
+    function onFileChanged() { part.showView("isometric", false) }
   }
 
   // Nothing to see
   Column {
     anchors.centerIn: parent
-    width: Math.min(parent.width - 2 * Hx.Theme.spacingSection, 340)
+    width: Math.min(parent.width - 2 * Hx.Theme.spacingSection, 360)
     spacing: Hx.Theme.spacingLarge
-    visible: !root.showsPart
+    visible: !root.showsPart && (backend.geometryState !== "loading" || !loadingDelay.running)
+
+    // Small files are loaded before the user could read a message
+    Timer {
+      id: loadingDelay
+      interval: 200
+      running: backend.geometryState === "loading"
+    }
 
     Hx.EmptyState {
       width: parent.width
       error: backend.geometryState === "invalid"
-      iconName: error ? "error" : "cube"
+      iconName: error ? "error" : backend.geometryState === "loading" ? "hourglass" : "cube"
       title: {
         switch (backend.geometryState) {
         case "ready":
           return "The 3D view needs OpenGL"
+        case "loading":
+          return "Loading"
         case "invalid":
           return backend.fileError ? "This file can't be used" : "The dimensions aren't valid"
         case "incomplete":
-          return backend.needsFile && !backend.fileName ? "No file selected" : "The geometry isn't complete"
+          return backend.needsFile && !backend.fileName ? "No file selected" : "Enter dimensions"
         }
-        return "No geometry to display"
+        return "Start with a geometry"
       }
-      text: root.ready ? "All calculations still work." : backend.geometryMessage
+      text: root.ready ? "All calculations still work."
+                       : backend.geometryState === "empty"
+                         ? "Select a shape, an STL model or a DXF drawing from the list. You can also drop a file here."
+                         : backend.geometryMessage
     }
 
-    Hx.Button {
+    Row {
       anchors.horizontalCenter: parent.horizontalCenter
-      visible: backend.geometryState === "empty" || backend.fileError !== ""
-               || (backend.needsFile && backend.fileName === "")
-      iconName: "open"
-      text: backend.fileError ? "Choose another file…" : "Open file…"
-      onClicked: backend.chooseFile()
+      spacing: Hx.Theme.spacing
+
+      Hx.Button {
+        visible: backend.geometryState === "empty"
+        variant: "filled"
+        iconName: "cube"
+        text: "Select geometry"
+        onClicked: root.shapeRequested()
+      }
+
+      Hx.Button {
+        visible: backend.fileError !== "" || (backend.needsFile && backend.fileName === "")
+        variant: "outlined"
+        iconName: "import"
+        text: backend.fileError ? "Choose another file…" : "Import file…"
+        onClicked: backend.chooseFile()
+      }
     }
   }
 
   // View controls
-  Row {
+  Hx.FloatingSurface {
     id: controls
     anchors.top: parent.top
-    anchors.topMargin: Hx.Theme.spacing
-    anchors.horizontalCenter: parent.horizontalCenter
-    spacing: 2
+    anchors.topMargin: Hx.Theme.spacingMedium
+    x: Math.round((parent.width - width) / 2)
+    width: controlRow.width + 8
+    height: controlRow.height + 8
     visible: root.showsPart
 
-    Repeater {
-      model: [
-        {name: "isometric", label: "Isometric"},
-        {name: "front", label: "Front"},
-        {name: "top", label: "Top"},
-        {name: "right", label: "Right"}
-      ]
+    Row {
+      id: controlRow
+      anchors.centerIn: parent
+      spacing: 2
 
       Hx.Button {
-        quiet: true
-        text: modelData.label
-        checked: part.view === modelData.name
-        toolTip: modelData.label + " view"
-        shortcut: "Ctrl+" + (index + 1)
+        implicitHeight: Hx.Theme.controlHeightSmall
+        leftPadding: 5
+        rightPadding: 1
+        iconName: "cube"
+        hasMenu: true
+        toolTip: "Standard views"
+        down: pressed || viewMenu.visible
+        onClicked: viewMenu.open()
+
+        Hx.Menu {
+          id: viewMenu
+          implicitWidth: 180
+
+          Repeater {
+            model: root.views
+
+            Hx.MenuItem {
+              text: root.title(modelData)
+              shortcut: "Ctrl+" + (index + 1)
+              onTriggered: part.showView(modelData)
+            }
+          }
+        }
+      }
+
+      Hx.Button {
+        implicitHeight: Hx.Theme.controlHeightSmall
+        leftPadding: 5
+        iconName: part.perspective ? "perspective" : "orthographic"
+        toolTip: part.perspective ? "Perspective. Click for orthographic" : "Orthographic. Click for perspective"
+        onClicked: {
+          part.perspective = !part.perspective
+          backend.setUiSetting("perspective", part.perspective)
+        }
+      }
+
+      Hx.Button {
+        implicitHeight: Hx.Theme.controlHeightSmall
+        leftPadding: 5
+        iconName: "fit"
+        toolTip: "Fit the part into the view"
+        shortcut: "Ctrl+0"
+        onClicked: part.fit()
+      }
+
+      Hx.Button {
+        implicitHeight: Hx.Theme.controlHeightSmall
+        leftPadding: 5
+        iconName: "home"
+        toolTip: "Reset the camera"
+        shortcut: "Ctrl+1"
+        onClicked: part.showView("isometric")
+      }
+
+      Separator {}
+
+      Hx.Button {
+        implicitHeight: Hx.Theme.controlHeightSmall
+        leftPadding: 5
+        iconName: "grid"
+        checked: part.grid
+        toolTip: part.grid ? "Hide the grid" : "Show the grid"
+        shortcut: "Ctrl+G"
         Accessible.checkable: true
         Accessible.checked: checked
-        onClicked: part.showView(modelData.name)
+        onClicked: root.toggleGrid()
+      }
+
+      Separator {}
+
+      Hx.SegmentedControl {
+        name: "Rendering"
+        buttonHeight: Hx.Theme.controlHeightSmall
+        // In the order of PartItem.RenderMode
+        options: [
+          {icon: "shaded", toolTip: "Shaded"},
+          {icon: "shaded-edges", toolTip: "Shaded with edges"},
+          {icon: "wireframe", toolTip: "Wireframe"}
+        ]
+        selectedIndex: part.renderMode
+        onActivated: {
+          part.renderMode = index
+          backend.setUiSetting("renderMode", index)
+        }
       }
     }
+  }
 
-    Item { width: Hx.Theme.spacingSmall; height: 1 }
+  component Separator: Item {
+    width: 9
+    height: Hx.Theme.controlHeightSmall
 
-    Hx.Button {
-      quiet: true
-      iconName: "fit"
-      toolTip: "Fit the part into the view"
-      shortcut: "Ctrl+0"
-      onClicked: part.fit()
+    Rectangle {
+      anchors.centerIn: parent
+      width: 1
+      height: 16
+      color: Hx.Theme.outlineVariant
     }
+  }
+
+  // Only until the user knows it
+  Text {
+    id: hint
+
+    property bool used: false
+
+    anchors.top: controls.bottom
+    anchors.topMargin: Hx.Theme.spacing
+    anchors.horizontalCenter: parent.horizontalCenter
+    // A small view has no space for it
+    visible: root.showsPart && !used && parent.width > 400
+    text: "Drag to rotate, scroll to zoom, right-drag to move"
+    color: Hx.Theme.textMuted
+    font.pixelSize: Hx.Theme.fontSmall
   }
 
   // Axes of the part
@@ -136,6 +265,7 @@ Rectangle {
     id: axes
 
     readonly property var directions: part.axes
+    readonly property var colors: Hx.Theme.axes
 
     anchors.left: parent.left
     anchors.bottom: parent.bottom
@@ -144,17 +274,18 @@ Rectangle {
     height: 72
     visible: root.showsPart
     onDirectionsChanged: requestPaint()
+    onColorsChanged: requestPaint()
     Accessible.name: "Directions of the axes"
 
     onPaint: {
       var ctx = getContext("2d")
       ctx.reset()
-      ctx.font = Hx.Theme.fontSmall + "px sans-serif"
+      ctx.font = Hx.Theme.fontSmall + "px Roboto"
       ctx.textAlign = "center"
       ctx.textBaseline = "middle"
       ctx.lineWidth = 1.5
       var lines = directions.map(function (direction, index) {
-        return {to: direction, name: "XYZ"[index], color: ["#E0736B", "#7DBB6D", "#6BA3E0"][index]}
+        return {to: direction, name: "XYZ"[index], color: colors[index]}
       })
       // Axes to the viewer are drawn last
       lines.sort(function (a, b) { return a.to.z - b.to.z })
@@ -173,11 +304,22 @@ Rectangle {
     }
   }
 
-  // Size and projection
+  // Keeps the size readable on top of the grid
+  Rectangle {
+    anchors.fill: size
+    anchors.margins: -Hx.Theme.spacingSmall
+    visible: size.visible
+    radius: Hx.Theme.radiusSmall
+    color: Hx.Theme.background
+    opacity: 0.8
+  }
+
+  // Size and scale
   Column {
+    id: size
     anchors.right: parent.right
     anchors.bottom: parent.bottom
-    anchors.margins: Hx.Theme.spacingLarge
+    anchors.margins: Hx.Theme.spacingMedium
     spacing: 2
     visible: root.ready
 
@@ -188,30 +330,16 @@ Rectangle {
       }).join(" × ") + " " + root.unit.name
       color: Hx.Theme.text
       font.pixelSize: Hx.Theme.fontBody
+      font.weight: Font.Medium
       Accessible.name: "Size: " + text
     }
 
     Text {
       anchors.right: parent.right
-      visible: root.showsPart
-      text: "X × Y × Z · " + (part.perspective ? "Perspective" : "Orthographic")
+      text: "X × Y × Z" + (root.showsPart && part.grid
+                           ? " · Grid " + Format.plain(part.gridStep / root.unit.meters) + " " + root.unit.name : "")
       color: Hx.Theme.textMuted
       font.pixelSize: Hx.Theme.fontSmall
     }
-  }
-
-  // Only until the user knows it
-  Text {
-    id: hint
-
-    property bool used: false
-
-    anchors.top: controls.bottom
-    anchors.topMargin: Hx.Theme.spacing
-    anchors.horizontalCenter: parent.horizontalCenter
-    visible: root.showsPart && !used
-    text: "Drag to rotate, scroll to zoom, right-drag to move"
-    color: Hx.Theme.textMuted
-    font.pixelSize: Hx.Theme.fontSmall
   }
 }
