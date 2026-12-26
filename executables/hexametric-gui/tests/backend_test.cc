@@ -170,7 +170,7 @@ TEST(BackendTest, EveryShapeAndGradeWorks) {
       ++grades;
     }
   }
-  EXPECT_EQ(grades, 115);
+  EXPECT_EQ(grades, 209);
 }
 
 TEST(BackendTest, ExplainsInvalidDimensions) {
