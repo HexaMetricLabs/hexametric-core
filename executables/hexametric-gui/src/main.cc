@@ -26,15 +26,22 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
+// clang-format off
+// Before QQuickWindow: windows.h has a macro named pascal, which breaks units.h
+#include "hexametric/hexametric-gui/backend.h" // for Backend
+// clang-format on
+
 #include <hexametric/hexametric-base/software_version.h> // for GetVersion
 
 #include <QApplication>          // for QApplication
+#include <QFont>                 // for QFont
+#include <QFontDatabase>         // for QFontDatabase
 #include <QQmlApplicationEngine> // for QQmlApplicationEngine
 #include <QQmlContext>           // for QQmlContext
+#include <QQuickWindow>          // for QQuickWindow
 #include <cstdlib>               // for EXIT_FAILURE
 #include <iostream>              // for std::cout
 
-#include "hexametric/hexametric-gui/backend.h"          // for Backend
 #include "hexametric/hexametric-gui/part_item.h"        // for PartItem
 #include "hexametric/hexametric-gui/software_version.h" // for GetVersion
 
@@ -49,10 +56,22 @@ int main(int argc, char** argv) {
     qputenv("QT_QUICK_CONTROLS_STYLE", "Fusion");
   }
   QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+  // Don't round scales such as 150 %
+  QApplication::setHighDpiScaleFactorRoundingPolicy(
+      Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
   QApplication app(argc, argv);
+  // Small text is sharper this way
+  QQuickWindow::setTextRenderType(QQuickWindow::NativeTextRendering);
+  // All its digits have the same width, so that numbers are aligned
+  for (const auto* font : {"Regular", "Medium"}) {
+    QFontDatabase::addApplicationFont(
+        QString(":/HexaMetric/Style/fonts/Roboto-%1.ttf").arg(font));
+  }
+  QApplication::setFont(QFont("Roboto"));
   // Names the file with the settings
   QApplication::setOrganizationName("HexaMetric");
   QApplication::setApplicationName("hexametric-gui");
+  QApplication::setApplicationVersion(hexametric::gui::kSoftwareVersion);
   // Lets the desktop find the name and icon in hexametric.desktop
   QApplication::setDesktopFileName("hexametric");
 

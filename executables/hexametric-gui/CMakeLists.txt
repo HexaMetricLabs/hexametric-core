@@ -37,6 +37,8 @@ target_link_libraries(${PROJECT_NAME}
     Qt5::Widgets
 )
 
+install(FILES qml/HexaMetric/Style/fonts/LICENSE-Roboto.txt
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/hexametric/licenses COMPONENT app)
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT app)
 if(WIN32)
   # Windows has no Qt packages, so install Qt next to the application, where it looks for plugins and QML modules
