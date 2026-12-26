@@ -14,3 +14,13 @@ ScrollIndicator 1.0 ScrollIndicator.qml
 SectionHeader 1.0 SectionHeader.qml
 ToolTip 1.0 ToolTip.qml
 ValueRow 1.0 ValueRow.qml
+Dialog 1.0 Dialog.qml
+FieldFrame 1.0 FieldFrame.qml
+FloatingSurface 1.0 FloatingSurface.qml
+Menu 1.0 Menu.qml
+MenuItem 1.0 MenuItem.qml
+MenuSeparator 1.0 MenuSeparator.qml
+Section 1.0 Section.qml
+SegmentedControl 1.0 SegmentedControl.qml
+StateLayer 1.0 StateLayer.qml
+Swatch 1.0 Swatch.qml
