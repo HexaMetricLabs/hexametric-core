@@ -1,3 +1,12 @@
+# Qt for Windows. Ubuntu has no package for it, so take the one of Fedora
+FROM fedora:43 AS windows-qt-packages
+COPY tools/installers/windows-qt.sh /
+RUN /windows-qt.sh /windows-qt
+
+# Only the files, so CI can export them
+FROM scratch AS windows-qt
+COPY --from=windows-qt-packages /windows-qt /
+
 FROM ubuntu:24.04 AS devcontainer
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -88,6 +97,7 @@ RUN apt-get install -y --no-install-recommends \
   gcc-mingw-w64-x86-64-posix && \
   update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix && \
   update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+COPY --from=windows-qt / /
 
 # Tools used from Vcpkg
 RUN apt-get install -y --no-install-recommends \

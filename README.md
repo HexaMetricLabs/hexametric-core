@@ -47,7 +47,7 @@ Material values are typical values, and each one names its source in [material.c
 
 ## Dev container
 
-Open the repository in VS Code and choose **Reopen in Container**. The container has every Linux dependency, Qt 5, vcpkg and the MinGW-w64 cross compiler for Windows binaries.
+Open the repository in VS Code and choose **Reopen in Container**. The container has every Linux dependency, Qt 5 for Linux and Windows, vcpkg and the MinGW-w64 cross compiler for Windows binaries.
 
 ```sh
 cmake --preset UnitTestHostDebug && cmake --build --preset UnitTestHostDebug && ctest --preset UnitTestHostDebug

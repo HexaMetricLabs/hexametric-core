@@ -10,15 +10,15 @@ The presets are meant for the [dev container](../.devcontainer), where vcpkg liv
 | HostRelease | Linux x64 Release: CLI and GUI, used for the Debian package |
 | UnitTestHostDebug | HostDebug plus the test suite |
 | HostStatic | Linux x64 Release: static libraries only |
-| WindowsDebug | Windows x64 Debug `.exe` (MinGW-w64 cross build): static libraries, CLI and example |
-| WindowsRelease | Windows x64 Release `.exe`: static libraries and CLI |
+| WindowsDebug | Windows x64 Debug `.exe` (MinGW-w64 cross build): static libraries, CLI, GUI and example |
+| WindowsRelease | Windows x64 Release `.exe`: static libraries, CLI and GUI |
 | WindowsStatic | Windows x64 Release (MinGW-w64): static libraries only |
 
 To install the static libraries, headers and CMake package files, run `cmake --install build/HostStatic` or `cmake --install build/WindowsStatic`. The files go to `install/` inside that build folder.
 
 CI doesn't use presets. It passes plain CMake options and uses the distribution's GoogleTest instead of vcpkg.
 
-Run `ctest --preset UnitTestHostDebug` after building that preset. The test suite runs on Linux only. CI also runs the Windows CLI once on a Windows machine. The Windows builds don't include the GUI yet, because Qt isn't available for the cross compiler. Set `HEXAMETRIC_BUILD_CLI`, `HEXAMETRIC_BUILD_GUI`, `BUILD_SHARED_LIBS`, `BUILD_EXAMPLES`, `BUILD_DOCS` and `BUILD_TESTS` at configure time to select individual targets.
+Run `ctest --preset UnitTestHostDebug` after building that preset. The test suite runs on Linux only. CI also starts the Windows CLI and GUI once on a Windows machine. Set `HEXAMETRIC_BUILD_CLI`, `HEXAMETRIC_BUILD_GUI`, `BUILD_SHARED_LIBS`, `BUILD_EXAMPLES`, `BUILD_DOCS` and `BUILD_TESTS` at configure time to select individual targets.
 
 ## Debian package
 
@@ -32,7 +32,19 @@ This creates one package, `hexametric`, with the CLI, the GUI and a menu entry w
 
 `HostRelease` is configured for `/usr`, so use the package to install it instead of `cmake --install`.
 
-The GitHub Actions workflow builds and tests the same package, plus an archive with the static libraries. It also builds the Windows CLI and static libraries as `.zip` files. When a tag such as `v1.0.0` matches the project version, all of them are published as a GitHub release.
+The GitHub Actions workflow builds and tests the same package, plus an archive with the static libraries. It also builds the Windows applications and static libraries as `.zip` files. When a tag such as `v1.0.0` matches the project version, all of them are published as a GitHub release.
+
+## Windows application
+
+```sh
+cmake --preset WindowsRelease
+cmake --build --preset WindowsRelease
+cmake --install build/WindowsRelease --component app --strip
+```
+
+This puts the CLI, the GUI and the Qt files they need in `build/WindowsRelease/install`. Copy the whole folder to a Windows machine and start `bin/hexametric-gui.exe`. The `.exe` in the build folder doesn't start on its own, because Qt isn't next to it.
+
+Qt for Windows comes from the Fedora packages. The dev container gets it from [windows-qt.sh](../tools/installers/windows-qt.sh).
 
 ## External CMake application
 
