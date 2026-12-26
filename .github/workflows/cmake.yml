@@ -19,26 +19,22 @@ jobs:
           sudo apt-get install -y qtbase5-dev qtdeclarative5-dev qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qtquick-controls2
       - name: Build and test the desktop checkout
         run: |
-          cmake --preset desktop
-          cmake --build --preset desktop --parallel 2
-          ctest --preset desktop
-          build/desktop/executables/hexametric-cli/hexametric-cli
-      - name: Build and test release packages
+          cmake -S . -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON -DBUILD_EXAMPLES=ON -DHEXAMETRIC_BUILD_GUI=ON
+          cmake --build build/desktop --parallel 2
+          ctest --test-dir build/desktop --output-on-failure
+      - name: Build and test the release package
         run: |
-          cmake --preset release -DCMAKE_INSTALL_PREFIX=/usr -DHEXAMETRIC_BUILD_GUI=ON
-          cmake --build --preset release --parallel 2
+          cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DHEXAMETRIC_BUILD_GUI=ON
+          cmake --build build/release --parallel 2
           cpack --config build/release/CPackConfig.cmake -B dist
           sudo apt-get install -y ./dist/*.deb
-          hexametric-cli
-          cmake -S tests/consumer -B build/consumer
-          cmake --build build/consumer
-          ctest --test-dir build/consumer --output-on-failure
+          hexametric-cli --shape square-bar --side 100 --length 2000 --material aluminium --grade 6061 | grep -E '^Mass +54 kg$'
           QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 4 hexametric-gui >build/gui.log 2>&1 || test "$?" -eq 124
-          grep -F 'Selected shape: Unspecified' build/gui.log
+          grep -F 'qml: Ready' build/gui.log
       - name: Build standalone static SDK
         run: |
-          cmake --preset static -DCMAKE_INSTALL_PREFIX=/usr
-          cmake --build --preset static --parallel 2
+          cmake -S . -B build/static -G Ninja -DCMAKE_BUILD_TYPE=Release -DHEXAMETRIC_BUILD_CLI=OFF -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build/static --parallel 2
           DESTDIR="$PWD/build/sdk" cmake --install build/static
           cmake -S tests/consumer -B build/static-consumer -Dhexametric-core_DIR="$PWD/build/sdk/usr/share/cmake/hexametric-core"
           cmake --build build/static-consumer
@@ -50,15 +46,9 @@ jobs:
           path: |
             dist/*.deb
             dist/*.tar.gz
-  cli-image:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v5
-      - run: docker build -t hexametric-cli .
-      - run: docker run --rm hexametric-cli
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, cli-image]
+    needs: linux
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -71,6 +61,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(dpkg-deb -f "$(find dist -name 'hexametric-core_*.deb' -print -quit)" Version)
+          version=$(dpkg-deb -f "$(find dist -name 'hexametric_*.deb' -print -quit)" Version)
           test "$GITHUB_REF_NAME" = "v$version"
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

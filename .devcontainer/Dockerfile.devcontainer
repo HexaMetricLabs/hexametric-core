@@ -1,0 +1,137 @@
+FROM ubuntu:24.04 AS devcontainer
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+ARG USER_UID=1000
+ARG USER_GID=1000
+ARG USERNAME=devuser
+
+# Reassign default 'ubuntu' user to avoid UID/GID conflicts
+RUN if id -u ubuntu >/dev/null 2>&1; then \
+  usermod -u 2000 -d /home/ubuntu ubuntu && \
+  groupmod -g 2000 ubuntu; \
+  fi
+
+# Create user matching host UID/GID
+RUN groupadd -g ${USER_GID} ${USERNAME} && \
+  useradd -u ${USER_UID} -g ${USER_GID} -m -s /bin/bash ${USERNAME}
+
+# Install base development dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+  build-essential \
+  ca-certificates \
+  clang \
+  clang-tools \
+  clangd \
+  clang-format \
+  clang-tidy \
+  cmake \
+  cmake-format \
+  curl \
+  git \
+  git-lfs \
+  gnupg \
+  ninja-build \
+  openssh-client \
+  python-is-python3 \
+  python3 \
+  python3-pip \
+  python3-venv \
+  software-properties-common
+
+# Install development analysis and debugging tools
+RUN apt-get install -y --no-install-recommends \
+  cppcheck \
+  doxygen \
+  gawk \
+  gdb \
+  graphviz \
+  lcov \
+  valgrind
+
+# Install additional CLI and system tools
+RUN apt-get install -y --no-install-recommends \
+  bash-completion \
+  file \
+  fontconfig \
+  htop \
+  iproute2 \
+  iputils-ping \
+  jq \
+  less \
+  locales \
+  lsof \
+  lsb-release \
+  ripgrep \
+  shellcheck \
+  strace \
+  sudo \
+  tree \
+  vim \
+  wget \
+  xterm \
+  zstd
+
+# Qt for the GUI, plus system GoogleTest for builds without vcpkg (Debian packages, CI commands)
+RUN apt-get install -y --no-install-recommends \
+  libgtest-dev \
+  qml-module-qtquick-controls2 \
+  qml-module-qtquick-window2 \
+  qml-module-qtquick2 \
+  qtbase5-dev \
+  qtdeclarative5-dev
+
+# MinGW-w64 cross compiler (POSIX threads) to build the Windows release binaries
+RUN apt-get install -y --no-install-recommends \
+  binutils-mingw-w64-x86-64 \
+  g++-mingw-w64-x86-64-posix \
+  gcc-mingw-w64-x86-64-posix && \
+  update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix && \
+  update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+
+# Tools used from Vcpkg
+RUN apt-get install -y --no-install-recommends \
+  autoconf \
+  autoconf-archive \
+  automake \
+  bison \
+  ccache \
+  flex \
+  libtool \
+  pkgconf \
+  tar \
+  zip \
+  unzip
+
+# Note: We pin vcpkg to the builtin-baseline of vcpkg.json to ensure consistent behavior. The chosen commit has been
+# tested and verified to work well with our project dependencies.
+ARG VCPKG_COMMIT=a06f181f28277b10436c3d239af078d6d0c1bc32
+
+# Install vcpkg and expose it globally in the container.
+RUN git clone https://github.com/microsoft/vcpkg.git /opt/vcpkg && \
+  cd /opt/vcpkg && \
+  git checkout ${VCPKG_COMMIT} && \
+  ./bootstrap-vcpkg.sh -disableMetrics && \
+  chown -R ${USERNAME}:${USERNAME} /opt/vcpkg
+
+ENV VCPKG_ROOT=/opt/vcpkg
+ENV PATH=${VCPKG_ROOT}:${PATH}
+
+# Allow the user to execute sudo commands without a password prompt
+RUN echo "${USERNAME} ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/${USERNAME} && \
+  chmod 0440 /etc/sudoers.d/${USERNAME}
+
+# Remove apt list files
+RUN rm -rf /var/lib/apt/lists/*
+
+# Setup default font and locale
+RUN locale-gen en_US.UTF-8 && \
+  update-locale LANG=en_US.UTF-8
+ENV LANG=en_US.UTF-8
+
+# Switch to the non-root user and set the working directory
+USER ${USERNAME}
+WORKDIR /home/${USERNAME}
+
+# Create ~/.cache as the user. Otherwise Docker creates it as root when it mounts ~/.cache/vcpkg
+RUN mkdir -p /home/${USERNAME}/.cache

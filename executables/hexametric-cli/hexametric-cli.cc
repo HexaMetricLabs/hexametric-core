@@ -1,100 +1,372 @@
 /**
  * @file hexametric-cli.cc
  * @author Mergim Halimi (m.halimi123@gmail.com)
- * @brief This file contains an example for using the Object Interface class.
- * @version 0.2
- * @date 2023-05-12
+ * @brief Command line application to calculate the properties of a part.
  *
  * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
- * @license This project is released under the  MIT license (MIT).
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
+ * @license This project is released under the MIT license, see LICENSE.
  */
-#include <iostream> // for std::cout
-#include <memory>   // for std::make_unique
+#include <cctype>     // for std::tolower
+#include <charconv>   // for std::from_chars
+#include <cmath>      // for std::pow, std::round
+#include <exception>  // for std::exception
+#include <filesystem> // for std::filesystem::path
+#include <iomanip>    // for std::setw
+#include <iostream>   // for std::cout, std::cerr
+#include <map>        // for std::map
+#include <memory>     // for std::unique_ptr
+#include <optional>   // for std::optional
+#include <sstream>    // for std::ostringstream
+#include <stdexcept>  // for std::invalid_argument
+#include <string>     // for std::string
+#include <vector>     // for std::vector
 
-#include "hexametric/hexametric-base/software_version.h" // for hexametric::base::GetVersion
-#include "hexametric/hexametric-cli/software_version.h" // for hexametric::cli::GetVersion
-#include "hexametric/hexametric-core/interface/object_interface.h" // for Object<T, U>
-#include "hexametric/hexametric-core/materials/constants/alloy_coppers.h" // for alloycopper::k*
-#include "hexametric/hexametric-core/materials/materials.hh" // for Materials*
-#include "hexametric/hexametric-core/shapes/shapes.hh" // for Shapes*
+#include "hexametric/hexametric-base/names.h"           // for NormalizeName
+#include "hexametric/hexametric-cli/software_version.h" // for GetVersion
+#include "hexametric/hexametric-core/interface/object_interface.h" // for Object
+#include "hexametric/hexametric-core/materials/material.h" // for FindMaterial
+#include "hexametric/hexametric-core/shapes/shapes.hh"     // for CreateShape
 #include "hexametric/third_party/units/units.h"            // for units::*
 
-// NOLINTNEXTLINE(google-global-names-in-headers,google-build-using-namespace)
-using namespace units::literals;
+namespace {
+namespace base = hexametric::base;
+namespace materials = hexametric::core::materials;
+namespace shapes = hexametric::core::shapes;
+using hexametric::core::interface::Object;
+using units::length::meter_t;
+
+constexpr auto kUsage =
+    R"(Calculate the mass of a part from its shape and material.
+
+Usage:
+  hexametric-cli --shape NAME --DIMENSION VALUE... --material NAME --grade NAME
+  hexametric-cli --file PART.stl --material NAME --grade NAME
+  hexametric-cli --file SECTION.dxf --thickness VALUE --material NAME --grade NAME
+  hexametric-cli --list
+
+Options:
+  --shape NAME        Shape, see --list
+  --DIMENSION VALUE   Dimension of the shape, see --list
+  --file PATH         Closed 3D model (.stl), or the outline of a cross-section
+                      (.dxf, holes are cut out) that needs a --thickness
+  --material NAME     Material, see --list
+  --grade NAME        Grade of the material, see --list
+  --unit UNIT         Unit of all lengths: mm (default), cm, m or in. A unit that
+                      is stored in a DXF file comes first
+  --price-per-g N     Calculate the cost. Also --price-per-kg or --price-per-ozt
+                      (troy ounce). For gold, silver, platinum and palladium,
+                      this is the price of the pure metal
+  --target-mass KG    Calculate the length that gives this mass
+  --list              Show all shapes with their dimensions, and all materials
+  --version           Show the version
+  --help              Show this help
+
+Example:
+  hexametric-cli --shape pipe --outer-diameter 50 --wall 3 --length 1000 \
+                 --material aluminium --grade 6061
+)";
 
 /**
- * @brief TEST
- *
+ * @brief The options from the command line, by normalized name
  */
-int main(/*int argc, char** argv*/) {
-  /**
-   * @brief Create a unique_ptr for the shape, giving it the properties of the
-   * shape. E.g.: A cylinder with properties: Radius 0 and Length 0.
-   */
-  std::unique_ptr<hexametric::core::shapes::Shape<
-      hexametric::core::shapes::Cylinder>>
-      shape = std::make_unique<hexametric::core::shapes::Cylinder>(0.1_m,
-                                                                       0.2_m);
+using Options = std::map<std::string, std::string>;
 
-  /**
-   * @brief Create a unique_ptr for the material, giving it the properties of
-   * the material. E.g.: An Alloy Copper with properties: Type 194Iron.
-   */
-  std::unique_ptr<hexametric::core::materials::Material<
-      hexametric::core::materials::AlloyCoppers>>
-      material = std::make_unique<
-          hexametric::core::materials::AlloyCoppers>(
-          hexametric::core::materials::constants::alloycopper::k194Iron);
+struct LengthUnit {
+  std::string name;
+  double meters;
+  // ! Areas and volumes use this unit.
+  std::string large_name;
+  double large_meters;
+};
 
-  /**
-   * @brief Create a unique_ptr for the object, giving it the properties of
-   * the object. E.g.: The shape and material constructed earlier.
-   */
-  std::unique_ptr<hexametric::core::interface::Object<
-      hexametric::core::shapes::Shape<
-          hexametric::core::shapes::Cylinder>,
-      hexametric::core::materials::Material<
-          hexametric::core::materials::AlloyCoppers>>>
-      object = std::make_unique<hexametric::core::interface::Object<
-          hexametric::core::shapes::Shape<
-              hexametric::core::shapes::Cylinder>,
-          hexametric::core::materials::Material<
-              hexametric::core::materials::AlloyCoppers>>>(shape, material);
+LengthUnit FindUnit(const std::string& name) {
+  for (const auto& unit :
+       {LengthUnit{"mm", 1e-3, "cm", 1e-2}, LengthUnit{"cm", 1e-2, "cm", 1e-2},
+        LengthUnit{"m", 1, "m", 1}, LengthUnit{"in", 0.0254, "in", 0.0254}}) {
+    if (unit.name == name) {
+      return unit;
+    }
+  }
+  throw std::invalid_argument("Unknown unit: " + name +
+                              ". Use mm, cm, m or in");
+}
 
-  /**
-   * @brief Printout the version of the library
-   */
-  std::cout << hexametric::base::GetVersion() << std::endl;
+/**
+ * @brief Turn "Outer diameter" into "outer-diameter"
+ */
+std::string OptionName(std::string_view name) {
+  std::string option;
+  for (const char c : name) {
+    option += c == ' ' ? '-' : static_cast<char>(std::tolower(c));
+  }
+  return option;
+}
 
-  /**
-   * @brief Printout the version of the cli
-   */
-  std::cout << hexametric::cli::GetVersion() << std::endl << std::endl;
+Options ParseOptions(int argc, char** argv) {
+  Options options;
+  for (int i = 1; i < argc; ++i) {
+    std::string name = argv[i];
+    if (name.rfind("--", 0) != 0 || name.size() == 2) {
+      throw std::invalid_argument("Unexpected argument: " + name);
+    }
+    std::string value;
+    if (const auto position = name.find('='); position != std::string::npos) {
+      value = name.substr(position + 1);
+      name.resize(position);
+    } else if (name != "--list" && name != "--help" && name != "--version") {
+      if (++i == argc) {
+        throw std::invalid_argument("Missing value for " + name);
+      }
+      value = argv[i];
+    }
+    if (!options.emplace(base::NormalizeName(name), value).second) {
+      throw std::invalid_argument(name + " is given twice");
+    }
+  }
+  return options;
+}
 
-  /**
-   * @brief Printout the properties for Shape, Material and Object.
-   */
-  std::cout << shape->ThisTShapeType() << std::endl
-            << material->ThisTMaterialType() << std::endl
-            << object->ThisObjectType();
+/**
+ * @brief Remove an option and return its value
+ */
+std::string Take(Options& options, const std::string& name) {
+  const auto option = options.find(base::NormalizeName(name));
+  if (option == options.end()) {
+    throw std::invalid_argument("Missing option: --" + name);
+  }
+  auto value = option->second;
+  options.erase(option);
+  return value;
+}
 
+bool Has(const Options& options, const std::string& name) {
+  return options.count(base::NormalizeName(name)) != 0;
+}
+
+double TakeNumber(Options& options, const std::string& name) {
+  const auto text = Take(options, name);
+  double number = 0;
+  const auto* end = text.data() + text.size();
+  const auto result = std::from_chars(text.data(), end, number);
+  if (result.ec != std::errc() || result.ptr != end) {
+    throw std::invalid_argument("--" + name + " is not a number: " + text);
+  }
+  return number;
+}
+
+void PrintLists() {
+  std::cout << "Shapes\n";
+  for (const auto& type : shapes::ShapeTypes()) {
+    std::cout << "  " << std::left << std::setw(14) << OptionName(type.name);
+    for (const auto& dimension : type.dimensions) {
+      std::cout << " --" << OptionName(dimension.name);
+    }
+    std::cout << '\n';
+  }
+  std::cout << "\nMaterials\n";
+  for (const auto& family : materials::MaterialFamilies()) {
+    std::cout << "  " << OptionName(family) << '\n';
+    for (const auto& material : materials::MaterialsInFamily(family)) {
+      std::cout << "    " << OptionName(material.grade) << '\n';
+    }
+  }
+}
+
+void PrintText(const std::string& name, const std::string& value) {
+  std::cout << std::left << std::setw(22) << name << value << '\n';
+}
+
+void PrintRow(const std::string& name, double value, const std::string& unit) {
+  std::cout << std::left << std::setw(22) << name << std::setprecision(6)
+            << value << (unit.empty() ? "" : " ") << unit << '\n';
+}
+
+/**
+ * @brief Take the price per kg, if there is one
+ */
+std::optional<double> TakePrice(Options& options) {
+  std::optional<double> price;
+  for (const auto& [name, kilograms] :
+       {std::pair{"price-per-kg", 1.0}, std::pair{"price-per-g", 1e-3},
+        std::pair{"price-per-ozt", 0.0311034768}}) {
+    if (!Has(options, name)) {
+      continue;
+    }
+    if (price) {
+      throw std::invalid_argument("Use only one price");
+    }
+    price = TakeNumber(options, name) / kilograms;
+    if (!(*price > 0)) {
+      throw std::invalid_argument("The price must be above 0");
+    }
+  }
+  return price;
+}
+
+/**
+ * @brief Print the content of pure metal and the cost
+ */
+void PrintCost(double mass, const materials::Material& material,
+               std::optional<double> price) {
+  if (material.fineness) {
+    mass *= *material.fineness;
+    PrintRow("Pure metal", mass * 1000, "g");
+  }
+  if (price) {
+    std::ostringstream cost;
+    cost << std::fixed << std::setprecision(2) << mass * *price;
+    PrintText("Cost", cost.str());
+  }
+}
+
+void PrintPart(const shapes::Shape& shape, const materials::Material& material,
+               const LengthUnit& unit, bool only_section) {
+  const Object object(shape, material);
+  PrintText("Material",
+            std::string(material.family) + " " + std::string(material.grade));
+  if (!only_section) {
+    PrintRow("Mass", object.GetMass().to<double>(), "kg");
+    PrintRow("Volume",
+             shape.GetVolume().to<double>() / std::pow(unit.large_meters, 3),
+             unit.large_name + "^3");
+    PrintRow(
+        "Surface area",
+        shape.GetSurfaceArea().to<double>() / std::pow(unit.large_meters, 2),
+        unit.large_name + "^2");
+  }
+  if (const auto mass = object.GetMassPerLength()) {
+    PrintRow("Mass per meter", mass->to<double>(), "kg/m");
+  }
+  PrintRow("Density", material.density.to<double>(), "kg/m^3");
+  if (material.melting_point) {
+    PrintRow("Melting starts at",
+             std::round(material.melting_point->to<double>() - 273.15), "C");
+  }
+  if (material.poissons_ratio) {
+    PrintRow("Poisson's ratio", *material.poissons_ratio, "");
+  }
+  if (material.elastic_modulus) {
+    PrintRow("Elastic modulus", material.elastic_modulus->to<double>() / 1e9,
+             "GPa");
+  }
+  if (material.thermal_conductivity) {
+    PrintRow("Thermal conductivity", *material.thermal_conductivity, "W/(m*K)");
+  }
+}
+
+/**
+ * @brief Take the length, or a placeholder if the length is calculated
+ */
+meter_t TakeLength(Options& options, const LengthUnit& unit, bool find_length) {
+  if (!find_length) {
+    return meter_t{TakeNumber(options, "length") * unit.meters};
+  }
+  if (Has(options, "length")) {
+    throw std::invalid_argument(
+        "Use either --length or --target-mass, not both");
+  }
+  return meter_t{1.0};
+}
+
+std::unique_ptr<shapes::Shape> MakeShape(Options& options,
+                                         const LengthUnit& unit,
+                                         bool find_length) {
+  const auto& type = shapes::FindShapeType(Take(options, "shape"));
+  std::vector<meter_t> dimensions;
+  for (const auto& dimension : type.dimensions) {
+    dimensions.push_back(
+        dimension.name == "Length"
+            ? TakeLength(options, unit, find_length)
+            : meter_t{TakeNumber(options, OptionName(dimension.name)) *
+                      unit.meters});
+  }
+  auto shape = shapes::CreateShape(type, dimensions);
+  PrintText("Shape", std::string(type.name));
+  return shape;
+}
+
+std::unique_ptr<shapes::Shape> ReadShape(Options& options,
+                                         const LengthUnit& unit,
+                                         bool find_length) {
+  if (Has(options, "shape")) {
+    throw std::invalid_argument("Use either --shape or --file, not both");
+  }
+  const std::filesystem::path file = Take(options, "file");
+  const auto extension = base::NormalizeName(file.extension().string());
+  if (extension == "dxf") {
+    // The length of a flat part is its thickness, accept both names
+    if (Has(options, "thickness") && !Has(options, "length")) {
+      options["length"] = Take(options, "thickness");
+    }
+    const auto length = TakeLength(options, unit, find_length);
+    auto shape = std::make_unique<shapes::ExtrudedShape>(
+        shapes::ReadDxfSection(file, meter_t{unit.meters}), length);
+    PrintText("Shape", file.filename().string());
+    return shape;
+  }
+  if (extension != "stl") {
+    throw std::invalid_argument("The file must be an .stl or a .dxf file");
+  }
+  if (find_length) {
+    throw std::invalid_argument("--target-mass doesn't work with STL files");
+  }
+  auto shape = std::make_unique<shapes::StlShape>(file, meter_t{unit.meters});
+  PrintText("Shape", file.filename().string());
+  // Shows if the unit is right
+  std::ostringstream size;
+  for (const auto& side : shape->GetSize()) {
+    size << (size.tellp() > 0 ? " x " : "") << side.to<double>() / unit.meters;
+  }
+  PrintText("Size", size.str() + " " + unit.name);
+  return shape;
+}
+
+void Run(Options options) {
+  const auto unit =
+      FindUnit(Has(options, "unit") ? Take(options, "unit") : "mm");
+  const bool find_length = Has(options, "target-mass");
+  const double target_mass =
+      find_length ? TakeNumber(options, "target-mass") : 0;
+  const auto price = TakePrice(options);
+  const auto family = Take(options, "material");
+  const auto& material =
+      materials::FindMaterial(family, Take(options, "grade"));
+
+  const auto shape = Has(options, "file")
+                         ? ReadShape(options, unit, find_length)
+                         : MakeShape(options, unit, find_length);
+  if (!options.empty()) {
+    throw std::invalid_argument("Unknown option for this shape: --" +
+                                options.begin()->first);
+  }
+  if (find_length) {
+    const auto length =
+        Object(*shape, material)
+            .GetLengthForMass(units::mass::kilogram_t{target_mass});
+    PrintRow("Length", length->to<double>() / unit.meters, unit.name);
+  }
+  PrintPart(*shape, material, unit, find_length);
+  PrintCost(find_length ? target_mass
+                        : Object(*shape, material).GetMass().to<double>(),
+            material, price);
+}
+} // namespace
+
+int main(int argc, char** argv) {
+  try {
+    const auto options = ParseOptions(argc, argv);
+    if (options.empty() || Has(options, "help")) {
+      std::cout << kUsage;
+    } else if (Has(options, "version")) {
+      std::cout << hexametric::cli::GetVersion() << '\n';
+    } else if (Has(options, "list")) {
+      PrintLists();
+    } else {
+      Run(options);
+    }
+  } catch (const std::exception& error) {
+    std::cerr << "Error: " << error.what() << "\nUse --help for help.\n";
+    return 1;
+  }
   return 0;
 }

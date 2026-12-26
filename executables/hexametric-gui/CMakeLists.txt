@@ -12,8 +12,12 @@ set(QML_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/qml" CACHE INTERNAL "QML import direct
 
 add_executable(${PROJECT_NAME}
   include/hexametric/hexametric-gui/backend.h
+  include/hexametric/hexametric-gui/part_item.h
   src/backend.cc
   src/main.cc
+  src/mesh.cc
+  src/part_item.cc
+  qml/HexaMetric/Style/hexametric_style.qrc
   qml/hexametric/hexametric-gui/hexametric_hexametric-gui.qrc
 )
 
@@ -33,4 +37,12 @@ target_link_libraries(${PROJECT_NAME}
     Qt5::Widgets
 )
 
-install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT gui)
+install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT app)
+install(FILES desktop/hexametric.desktop
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT app)
+install(FILES desktop/hexametric.svg
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps COMPONENT app)
+
+if(BUILD_TESTS)
+  add_subdirectory(tests)
+endif()

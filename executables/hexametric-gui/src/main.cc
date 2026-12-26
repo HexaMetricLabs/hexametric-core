@@ -1,7 +1,7 @@
 /**
  * @file main.cc
  * @author Mergim Halimi (m.halimi123@gmail.com)
- * @brief @todo(jimmyhalimi): Add brief.
+ * @brief Entry point of the HexaMetric desktop application.
  * @version 0.1
  * @date 2023-05-20
  *
@@ -28,10 +28,14 @@
  */
 #include <hexametric/hexametric-base/software_version.h> // for GetVersion
 
-#include <QGuiApplication>       // for QGuiApplication
+#include <QApplication>          // for QApplication
 #include <QQmlApplicationEngine> // for QQmlApplicationEngine
+#include <QQmlContext>           // for QQmlContext
+#include <cstdlib>               // for EXIT_FAILURE
+#include <iostream>              // for std::cout
 
 #include "hexametric/hexametric-gui/backend.h"          // for Backend
+#include "hexametric/hexametric-gui/part_item.h"        // for PartItem
 #include "hexametric/hexametric-gui/software_version.h" // for GetVersion
 
 namespace {
@@ -40,19 +44,33 @@ constexpr auto kQrcAppPrefix{"hexametric/hexametric-gui/"};
 } // namespace
 
 int main(int argc, char** argv) {
-  QGuiApplication app(argc, argv);
+  // Fusion follows the palette set in QML. The user can still override it.
+  if (!qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_STYLE")) {
+    qputenv("QT_QUICK_CONTROLS_STYLE", "Fusion");
+  }
+  QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+  QApplication app(argc, argv);
+  // Names the file with the settings
+  QApplication::setOrganizationName("HexaMetric");
+  QApplication::setApplicationName("hexametric-gui");
+  // Lets the desktop find the name and icon in hexametric.desktop
+  QApplication::setDesktopFileName("hexametric");
 
   std::cout << hexametric::base::GetVersion() << std::endl;
   std::cout << hexametric::gui::GetVersion() << std::endl;
 
+  qmlRegisterType<hexametric::gui::PartItem>("HexaMetric", 1, 0, "PartItem");
   hexametric::gui::Backend hexametric_backend;
 
   QQmlApplicationEngine app_engine;
   app_engine.addImportPath(kQrcPrefix);
 
-  hexametric_backend.Initialize(&app_engine);
+  app_engine.rootContext()->setContextProperty("backend", &hexametric_backend);
 
   app_engine.load(QString(kQrcPrefix) + kQrcAppPrefix + "main.qml");
+  if (app_engine.rootObjects().isEmpty()) {
+    return EXIT_FAILURE;
+  }
 
   return app.exec();
 }

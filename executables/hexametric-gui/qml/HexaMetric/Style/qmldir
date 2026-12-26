@@ -1,0 +1,15 @@
+module HexaMetric.Style
+singleton Theme 1.0 Theme.qml
+Button 1.0 Button.qml
+ComboBox 1.0 ComboBox.qml
+EmptyState 1.0 EmptyState.qml
+FormRow 1.0 FormRow.qml
+Icon 1.0 Icon.qml
+Logo 1.0 Logo.qml
+Message 1.0 Message.qml
+NumberInput 1.0 NumberInput.qml
+ScrollPane 1.0 ScrollPane.qml
+ScrollIndicator 1.0 ScrollIndicator.qml
+SectionHeader 1.0 SectionHeader.qml
+ToolTip 1.0 ToolTip.qml
+ValueRow 1.0 ValueRow.qml

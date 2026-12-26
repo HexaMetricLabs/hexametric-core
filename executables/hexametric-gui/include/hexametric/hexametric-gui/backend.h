@@ -1,128 +1,288 @@
 /**
  * @file backend.h
  * @author Mergim Halimi (m.halimi123@gmail.com)
- * @brief @todo(jimmyhalimi): Add brief.
- * @version 0.1
- * @date 2023-05-20
+ * @brief Connects the QML user interface to hexametric-core.
  *
  * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
- * @license This project is released under the  MIT license (MIT).
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
+ * @license This project is released under the MIT license, see LICENSE.
  */
-#ifndef HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_
-#define HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_
-#include <hexametric/hexametric-core/interface/object_interface.h> // for Object<T, U>
-#include <hexametric/hexametric-core/materials/alloy_coppers.h> // for AlloyCoppers
-#include <hexametric/hexametric-core/materials/material.h> // for Material<T>
-#include <hexametric/hexametric-core/shapes/cylinder.h> // for Cylinder
-#include <hexametric/hexametric-core/shapes/shape.h>    // for Shape<T>
+#ifndef HEXAMETRIC_GUI_BACKEND_H_
+#define HEXAMETRIC_GUI_BACKEND_H_
+#include <hexametric/hexametric-core/interface/object_interface.h> // for Object
+#include <hexametric/hexametric-core/materials/material.h> // for Material
 
-#include <QObject>     // for QObject
-#include <QQmlEngine>  // for QQmlEngine
-#include <QStringList> // for QStringList
-#include <memory>      // for std::unique_ptr
+#include <QObject>      // for QObject
+#include <QString>      // for QString
+#include <QStringList>  // for QStringList
+#include <QVariant>     // for QVariant
+#include <QVariantList> // for QVariantList
+#include <QVariantMap>  // for QVariantMap
+#include <memory>       // for std::unique_ptr
+#include <optional>     // for std::optional
+#include <vector>       // for std::vector
+
+#include "hexametric/hexametric-gui/mesh.h" // for MeshPointer
 
 namespace hexametric::gui {
 /**
- * @brief This class is responsible to creating all the variables needed for
- * HexaMetric functioning
+ * @brief Holds the configuration of one part and calculates its properties with
+ * hexametric-core whenever something changes.
+ *
+ * Nothing is selected at first. An index of -1 means that there is no
+ * selection, and a dimension of NaN that it isn't entered yet. There is only a
+ * result if the geometry and the material are complete and valid.
+ *
+ * All values are in SI units. Unit conversion and formatting is done in QML.
  */
 class Backend : public QObject {
   Q_OBJECT
+  Q_PROPERTY(QStringList shapes READ GetShapes CONSTANT)
+  Q_PROPERTY(
+      int shapeIndex READ GetShapeIndex WRITE SetShapeIndex NOTIFY shapeChanged)
+  Q_PROPERTY(QVariantList dimensions READ GetDimensions NOTIFY shapeChanged)
+  Q_PROPERTY(bool needsFile READ NeedsFile NOTIFY shapeChanged)
+  Q_PROPERTY(QString fileName READ GetFileName NOTIFY fileChanged)
+  Q_PROPERTY(QString filePath READ GetFilePath NOTIFY fileChanged)
+  Q_PROPERTY(QString fileError READ GetFileError NOTIFY fileChanged)
+  Q_PROPERTY(double fileUnit READ GetFileUnit NOTIFY fileChanged)
+  Q_PROPERTY(bool fileHasUnit READ FileHasUnit NOTIFY fileChanged)
+  Q_PROPERTY(QString geometryState READ GetGeometryState NOTIFY geometryChanged)
+  Q_PROPERTY(
+      QString geometryMessage READ GetGeometryMessage NOTIFY geometryChanged)
+  Q_PROPERTY(
+      QString dimensionError READ GetDimensionError NOTIFY geometryChanged)
+  Q_PROPERTY(QVariantList size READ GetSize NOTIFY geometryChanged)
+  Q_PROPERTY(
+      hexametric::gui::MeshPointer mesh READ GetMesh NOTIFY geometryChanged)
+  Q_PROPERTY(QStringList materials READ GetMaterials CONSTANT)
+  Q_PROPERTY(int materialIndex READ GetMaterialIndex WRITE SetMaterialIndex
+                 NOTIFY materialChanged)
+  Q_PROPERTY(QStringList grades READ GetGrades NOTIFY materialChanged)
+  Q_PROPERTY(
+      int gradeIndex READ GetGradeIndex WRITE SetGradeIndex NOTIFY gradeChanged)
+  Q_PROPERTY(
+      QString currency READ GetCurrency WRITE SetCurrency NOTIFY priceChanged)
+  Q_PROPERTY(QString priceUnit READ GetPriceUnit WRITE SetPriceUnit NOTIFY
+                 priceChanged)
+  Q_PROPERTY(double price READ GetPrice NOTIFY priceChanged)
+  Q_PROPERTY(
+      QVariantMap material READ GetMaterialProperties NOTIFY gradeChanged)
+  Q_PROPERTY(QVariantMap result READ GetResult NOTIFY resultChanged)
+  Q_PROPERTY(QString nextStep READ GetNextStep NOTIFY resultChanged)
+  Q_PROPERTY(bool empty READ IsEmpty NOTIFY resultChanged)
 
  public:
-  /**
-   * @brief Construct a new Backend object
-   *
-   * @param parent
-   */
   explicit Backend(QObject* parent = nullptr);
 
   /**
-   * @brief Destroy the Backend object
+   * @brief True if nothing is selected
    */
-  ~Backend() override;
+  [[nodiscard]] bool IsEmpty() const {
+    return shape_index_ < 0 && material_index_ < 0;
+  }
 
   /**
-   * @brief Get the Materials object
+   * @brief Go back to the empty state. Prices and units are kept.
+   */
+  Q_INVOKABLE void reset();
+
+  [[nodiscard]] QStringList GetShapes() const;
+  [[nodiscard]] int GetShapeIndex() const { return shape_index_; }
+
+  /**
+   * @brief Select a shape, this removes the dimensions and the file
+   */
+  void SetShapeIndex(int index);
+
+  /**
+   * @brief True if the shape comes from an STL or DXF file
+   */
+  [[nodiscard]] bool NeedsFile() const;
+
+  /**
+   * @brief Name of the selected file without its folder, or empty
+   */
+  [[nodiscard]] QString GetFileName() const;
+  [[nodiscard]] const QString& GetFilePath() const { return file_; }
+
+  /**
+   * @brief Why the file can't be used, or empty
+   */
+  [[nodiscard]] const QString& GetFileError() const { return file_error_; }
+
+  /**
+   * @brief Unit of the coordinates in the file, in meters
+   */
+  [[nodiscard]] double GetFileUnit() const {
+    return stored_file_unit_.value_or(file_unit_);
+  }
+
+  /**
+   * @brief True if the file stores its unit, so that it can't be chosen
+   */
+  [[nodiscard]] bool FileHasUnit() const {
+    return stored_file_unit_.has_value();
+  }
+
+  /**
+   * @brief Let the user choose an STL or DXF file
+   */
+  Q_INVOKABLE void chooseFile();
+
+  /**
+   * @brief Use a file, this also selects the matching shape
+   */
+  void SetFile(const QString& path);
+
+  /**
+   * @brief Set the unit of files that don't store it, in meters
+   */
+  Q_INVOKABLE void setFileUnit(double meters);
+
+  /**
+   * @brief Name, value and a common value (as an example) of each dimension of
+   * the selected shape, in meters
+   */
+  [[nodiscard]] QVariantList GetDimensions() const;
+
+  /**
+   * @brief Set a dimension in meters
    *
-   * @return Q_INVOKABLE
+   * @param meters NaN if it is missing, 0 if the input isn't valid
    */
-  Q_INVOKABLE QStringList getMaterials();
+  Q_INVOKABLE void setDimension(int index, double meters);
 
   /**
-   * @brief Get the Material Types object
+   * @brief State of the geometry, which doesn't depend on the material
    *
-   * @return Q_INVOKABLE
+   * "empty" without a shape, "incomplete" if a file or dimensions are missing,
+   * "invalid" if they can't be used, or "ready"
    */
-  Q_INVOKABLE QStringList getMaterialTypes();
+  [[nodiscard]] QString GetGeometryState() const;
 
   /**
-   * @brief Get the Shapes object
+   * @brief What the user has to do to complete the geometry, or empty
+   */
+  [[nodiscard]] QString GetGeometryMessage() const;
+
+  /**
+   * @brief Why valid dimensions don't fit together, or empty
+   */
+  [[nodiscard]] const QString& GetDimensionError() const {
+    return dimension_error_;
+  }
+
+  /**
+   * @brief Size along x, y and z in meters, or empty
+   */
+  [[nodiscard]] QVariantList GetSize() const;
+
+  /**
+   * @brief The part for the 3D view, or empty if it isn't valid
+   */
+  [[nodiscard]] const MeshPointer& GetMesh() const { return mesh_; }
+
+  [[nodiscard]] QStringList GetMaterials() const;
+  [[nodiscard]] int GetMaterialIndex() const { return material_index_; }
+
+  /**
+   * @brief Select a material family, this removes the grade
+   */
+  void SetMaterialIndex(int index);
+
+  [[nodiscard]] QStringList GetGrades() const;
+  [[nodiscard]] int GetGradeIndex() const { return grade_index_; }
+  void SetGradeIndex(int index);
+
+  /**
+   * @brief Prices are stored for each currency, there is no conversion
+   */
+  [[nodiscard]] const QString& GetCurrency() const { return currency_; }
+  void SetCurrency(const QString& currency);
+
+  /**
+   * @brief Unit of the price: "g", "ozt" (troy ounce) or "kg"
+   */
+  [[nodiscard]] QString GetPriceUnit() const;
+  void SetPriceUnit(const QString& unit);
+
+  /**
+   * @brief Price of the material for one price unit, or 0 if it isn't known
    *
-   * @return Q_INVOKABLE
+   * Precious metals have one price for the pure metal, which all grades share.
    */
-  Q_INVOKABLE QStringList getShapes();
+  [[nodiscard]] double GetPrice() const;
 
   /**
-   * @brief Delete copy constructor
+   * @brief Store the price of the material, 0 removes it
    */
-  Backend(const Backend&) = delete;
+  Q_INVOKABLE void setPrice(double price);
 
   /**
-   * @brief Delete move constructor
+   * @brief Properties of the selected grade. Unknown values are left out.
    */
-  Backend(Backend&&) = delete;
+  [[nodiscard]] QVariantMap GetMaterialProperties() const;
 
   /**
-   * @brief Delete assignment operator
+   * @brief Calculated values, or empty if something is missing or invalid
    */
-  Backend& operator=(const Backend&) = delete;
+  [[nodiscard]] const QVariantMap& GetResult() const { return result_; }
 
   /**
-   * @brief Delete move assignment operator
+   * @brief What the user has to do to get a result, or empty
    */
-  Backend& operator=(Backend&&) = delete;
+  [[nodiscard]] QString GetNextStep() const;
 
   /**
-   * @brief @todo(jimmyhalimi): Add doxy documentation.
-   *
-   * @param qml_engine
+   * @brief Settings of the user interface that are kept between sessions
    */
-  void Initialize(QQmlEngine* qml_engine = nullptr);
+  Q_INVOKABLE QVariant uiSetting(const QString& name,
+                                 const QVariant& fallback) const;
+  Q_INVOKABLE void setUiSetting(const QString& name, const QVariant& value);
+
+  /**
+   * @brief Put text on the system clipboard
+   */
+  Q_INVOKABLE void copyToClipboard(const QString& text) const;
+
+ signals:
+  void shapeChanged();
+  void fileChanged();
+  void materialChanged();
+  void gradeChanged();
+  void priceChanged();
+  void geometryChanged();
+  void resultChanged();
+  void wasReset();
 
  private:
-  std::unique_ptr<hexametric::core::shapes::Shape<
-      hexametric::core::shapes::Cylinder>>
-      shape_;
+  void ClearDimensions();
+  void LoadFile();
+  void UpdateShape();
+  void Calculate();
 
-  std::unique_ptr<hexametric::core::materials::Material<
-      hexametric::core::materials::AlloyCoppers>>
-      material_;
+  /**
+   * @brief The selected grade, or nullptr
+   */
+  [[nodiscard]] const core::materials::Material* GetMaterial() const;
+  [[nodiscard]] QString GetPriceKey() const;
 
-  std::unique_ptr<hexametric::core::interface::Object<
-      hexametric::core::shapes::Shape<
-          hexametric::core::shapes::Cylinder>,
-      hexametric::core::materials::Material<
-          hexametric::core::materials::AlloyCoppers>>>
-      object_;
+  int shape_index_{-1};
+  int material_index_{-1};
+  int grade_index_{-1};
+  std::vector<double> dimensions_;
+  QString file_;
+  QString file_error_;
+  double file_unit_{1e-3};
+  std::optional<double> stored_file_unit_;
+  std::shared_ptr<const core::shapes::StlShape> model_;
+  std::optional<core::shapes::Section> section_;
+  std::shared_ptr<const core::shapes::Shape> shape_;
+  QString dimension_error_;
+  MeshPointer mesh_;
+  QString currency_;
+  std::vector<core::materials::Material> grades_;
+  QVariantMap result_;
 };
 } // namespace hexametric::gui
-#endif // HEXAMETRIC_GUI_EXECUTABLES_APPS_HEXAMETRIC_GUI_BACKEND_H_
+#endif // HEXAMETRIC_GUI_BACKEND_H_

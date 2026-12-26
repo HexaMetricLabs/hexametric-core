@@ -2,5 +2,10 @@
     <qresource prefix="/hexametric/hexametric-gui">
         <file>main.qml</file>
         <file>MainWindow.qml</file>
+        <file>AppToolBar.qml</file>
+        <file>GeometryPanel.qml</file>
+        <file>ResultsPanel.qml</file>
+        <file>Viewport.qml</file>
+        <file>Format.js</file>
     </qresource>
 </RCC>
