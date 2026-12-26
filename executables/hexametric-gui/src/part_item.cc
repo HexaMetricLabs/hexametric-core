@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief QML item that draws a part in 3D.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #include "hexametric/hexametric-gui/part_item.h" // for PartItem

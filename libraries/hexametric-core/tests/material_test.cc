@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Tests for the material data.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #include "hexametric/hexametric-core/materials/material.h" // for Material
