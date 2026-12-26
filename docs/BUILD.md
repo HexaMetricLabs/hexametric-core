@@ -18,7 +18,7 @@ To install the static libraries, headers and CMake package files, run `cmake --i
 
 CI doesn't use presets. It passes plain CMake options and uses the distribution's GoogleTest instead of vcpkg.
 
-Run `ctest --preset UnitTestHostDebug` after building that preset. Tests run on Linux only. The Windows builds don't include the GUI yet, because Qt isn't available for the cross compiler. Set `HEXAMETRIC_BUILD_CLI`, `HEXAMETRIC_BUILD_GUI`, `BUILD_SHARED_LIBS`, `BUILD_EXAMPLES`, `BUILD_DOCS` and `BUILD_TESTS` at configure time to select individual targets.
+Run `ctest --preset UnitTestHostDebug` after building that preset. The test suite runs on Linux only. CI also runs the Windows CLI once on a Windows machine. The Windows builds don't include the GUI yet, because Qt isn't available for the cross compiler. Set `HEXAMETRIC_BUILD_CLI`, `HEXAMETRIC_BUILD_GUI`, `BUILD_SHARED_LIBS`, `BUILD_EXAMPLES`, `BUILD_DOCS` and `BUILD_TESTS` at configure time to select individual targets.
 
 ## Debian package
 
@@ -32,7 +32,7 @@ This creates one package, `hexametric`, with the CLI, the GUI and a menu entry w
 
 `HostRelease` is configured for `/usr`, so use the package to install it instead of `cmake --install`.
 
-The GitHub Actions workflow builds and tests the same package, plus an archive with the static libraries, and attaches both to a matching version tag.
+The GitHub Actions workflow builds and tests the same package, plus an archive with the static libraries. It also builds the Windows CLI and static libraries as `.zip` files. When a tag such as `v1.0.0` matches the project version, all of them are published as a GitHub release.
 
 ## External CMake application
 
