@@ -8,12 +8,16 @@ HexaMetric calculates the mass and other properties of a part from its geometry 
 hexametric-cli --shape pipe --outer-diameter 50 --wall 3 --length 1000 --material aluminium --grade 6061
 hexametric-cli --file part.stl --material steel --grade a36
 hexametric-cli --file outline.dxf --thickness 1 --material gold --grade 18k-yellow --price-per-g 100
+hexametric-cli --file part.stl --material plastic --grade pla --infill 20 --price-per-kg 25
+hexametric-cli --shape sheet --width 100 --thickness 2 --length 100 --density 1300
 hexametric-cli --list
 ```
 
-`--list` shows all shapes, their dimensions and all materials. Use `--target-mass` instead of `--length` to get the length for a mass in kg.
+`--list` shows all shapes, their dimensions and all materials. A grade can also be given by its UNS or EN number or its common name, such as `S30400`, `1.4301` or `HDPE`. If a material is missing, use `--density` in kg/m³ instead. Use `--target-mass` instead of `--length` to get the length for a mass in kg.
 
 STL models must be closed. They don't store their unit, so set it with `--unit` if it isn't mm. A DXF drawing is the outline of the part, which is extruded by `--thickness`. It can be made of lines, arcs, circles, ellipses or polylines. Closed outlines inside of another one are holes. Splines and blocks aren't supported.
+
+`--infill` estimates the mass of a 3D printed part, in percent. The walls, top and bottom are solid and as thick as `--shell`, 1.2 mm by default. Supports are not included, and small parts come out slightly too heavy.
 
 Set a price with `--price-per-g`, `--price-per-kg` or `--price-per-ozt` (troy ounce) to get the cost. Gold, silver, platinum and palladium take the price of the pure metal, and only the pure part is counted: 75 % for 18k gold. The price is not looked up online, and the cost doesn't include work or waste.
 
@@ -43,7 +47,7 @@ const auto mass = interface::Object(*shape, material).GetMass();
 
 See [the full example](examples/example_1.cc).
 
-Material values are typical values, and each one names its source in [material.cc](libraries/hexametric-core/src/materials/material.cc). Check them before you rely on a result. To add a material, add a row there. To add a shape, add an entry in [shape_types.cc](libraries/hexametric-core/src/shapes/shape_types.cc). The CLI and the GUI pick both up.
+Material values are typical values, and each one names its source in [material.cc](libraries/hexametric-core/src/materials/material.cc). Check them before you rely on a result. To add a material, add a row there. Plastics are named by ISO 1043, stainless steels use the values of EN 10088. To add a shape, add an entry in [shape_types.cc](libraries/hexametric-core/src/shapes/shape_types.cc). The CLI and the GUI pick both up.
 
 ## Dev container
 
