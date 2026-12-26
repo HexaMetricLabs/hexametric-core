@@ -23,19 +23,24 @@ Set a price with `--price-per-g`, `--price-per-kg` or `--price-per-ozt` (troy ou
 
 ## Desktop application
 
-The GUI has the same features. It starts empty: select a shape or open a file, enter the dimensions, and select a material and grade. The part shows as soon as its geometry is complete.
+The GUI has the same features. It starts empty: select a shape, or an STL or DXF file, enter the dimensions, and select a material and grade. The part shows as soon as its geometry is complete, and the results as soon as all inputs are.
 
-Drag the part to rotate it, scroll to zoom and drag with the right button to move it. The 3D view needs OpenGL 2 or OpenGL ES 2. Units, prices and the window layout are remembered, but not the last calculation.
+Drag the part to rotate it, scroll to zoom and drag with the right button to move it. The 3D view needs OpenGL 2 or OpenGL ES 2. Units, prices, the theme and the window layout are remembered, but not the last calculation.
 
 | Shortcut | Action |
 |---|---|
 | Ctrl+N | New calculation |
-| Ctrl+O | Open an STL or DXF file |
+| Ctrl+O | Import an STL or DXF file |
+| Ctrl+M | Select a material |
 | Ctrl+Shift+C | Copy the results |
+| Ctrl+E | Export the results as text or CSV |
+| Ctrl+, | Settings, such as the dark or light theme |
 | Ctrl+0 | Fit the part into the view |
-| Ctrl+1 to Ctrl+4 | Perspective, front, top and side view |
+| Ctrl+1 to Ctrl+7 | Isometric, front, top, right, back, left and bottom view |
+| Ctrl+G | Show or hide the grid |
+| F1 | All shortcuts |
 
-Colors, sizes and controls are in the QML module [HexaMetric.Style](executables/hexametric-gui/qml/HexaMetric/Style).
+Colors, sizes and controls are in the QML module [HexaMetric.Style](executables/hexametric-gui/qml/HexaMetric/Style). Take them from `Theme` instead of writing them into a component. The module includes the [Roboto](https://github.com/google/roboto) font, which has the Apache 2.0 license.
 
 ## Library
 
