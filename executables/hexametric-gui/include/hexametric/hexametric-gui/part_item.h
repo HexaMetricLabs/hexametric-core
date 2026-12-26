@@ -14,6 +14,7 @@
 #include <QQuaternion>             // for QQuaternion
 #include <QQuickFramebufferObject> // for QQuickFramebufferObject
 #include <QString>                 // for QString
+#include <QVariantAnimation>       // for QVariantAnimation
 #include <QVariantList>            // for QVariantList
 
 #include "hexametric/hexametric-gui/mesh.h" // for MeshPointer
@@ -30,11 +31,41 @@ class PartItem : public QQuickFramebufferObject {
   Q_PROPERTY(hexametric::gui::MeshPointer mesh READ GetMesh WRITE SetMesh NOTIFY
                  meshChanged)
   Q_PROPERTY(QString view READ GetView NOTIFY viewChanged)
-  Q_PROPERTY(bool perspective READ IsPerspective NOTIFY viewChanged)
+  Q_PROPERTY(bool perspective READ IsPerspective WRITE SetPerspective NOTIFY
+                 viewChanged)
   Q_PROPERTY(QVariantList axes READ GetAxes NOTIFY viewChanged)
-  Q_PROPERTY(QColor color READ GetColor WRITE SetColor NOTIFY colorChanged)
+  Q_PROPERTY(double gridStep READ GetGridStep NOTIFY gridStepChanged)
+  // Only for drawing
+  Q_PROPERTY(QColor color MEMBER color_ NOTIFY styleChanged)
+  Q_PROPERTY(double metalness MEMBER metalness_ NOTIFY styleChanged)
+  Q_PROPERTY(double roughness MEMBER roughness_ NOTIFY styleChanged)
+  Q_PROPERTY(RenderMode renderMode MEMBER render_mode_ NOTIFY styleChanged)
+  Q_PROPERTY(QColor wireColor MEMBER wire_color_ NOTIFY styleChanged)
+  Q_PROPERTY(bool grid MEMBER grid_ NOTIFY styleChanged)
+  Q_PROPERTY(QColor gridColor MEMBER grid_color_ NOTIFY styleChanged)
+  Q_PROPERTY(double gridUnit MEMBER grid_unit_ NOTIFY styleChanged)
+  // Duration of camera movements in ms
+  Q_PROPERTY(int duration MEMBER duration_ NOTIFY styleChanged)
 
  public:
+  enum RenderMode { Shaded, ShadedWithEdges, Wireframe };
+  Q_ENUM(RenderMode)
+
+  /**
+   * @brief How the renderer draws the part
+   */
+  struct Style {
+    QColor color;
+    double metalness;
+    double roughness;
+    RenderMode mode;
+    QColor wire_color;
+    bool grid;
+    QColor grid_color;
+    // ! Distance of the grid lines, for a part with a radius of 1.
+    double grid_step;
+  };
+
   explicit PartItem(QQuickItem* parent = nullptr);
 
   [[nodiscard]] Renderer* createRenderer() const override;
@@ -42,10 +73,11 @@ class PartItem : public QQuickFramebufferObject {
   [[nodiscard]] const MeshPointer& GetMesh() const { return mesh_; }
   void SetMesh(const MeshPointer& mesh);
 
-  [[nodiscard]] const QColor& GetColor() const { return color_; }
-  void SetColor(const QColor& color);
+  [[nodiscard]] Style GetStyle() const;
 
-  [[nodiscard]] const QQuaternion& GetRotation() const { return rotation_; }
+  [[nodiscard]] const QQuaternion& GetRotation() const {
+    return camera_.rotation;
+  }
 
   /**
    * @brief From the part to the screen, for a part with a radius of 1
@@ -53,8 +85,8 @@ class PartItem : public QQuickFramebufferObject {
   [[nodiscard]] QMatrix4x4 GetProjection() const;
 
   /**
-   * @brief "perspective", "front", "top" or "side", or empty after the part was
-   * rotated
+   * @brief "isometric", "front", "back", "top", "bottom", "left" or "right", or
+   * empty after the part was rotated
    */
   [[nodiscard]] const QString& GetView() const { return view_; }
 
@@ -62,6 +94,7 @@ class PartItem : public QQuickFramebufferObject {
    * @brief True for a perspective, false for an orthographic projection
    */
   [[nodiscard]] bool IsPerspective() const { return perspective_; }
+  void SetPerspective(bool perspective);
 
   /**
    * @brief Directions of the x, y and z axis of the part on the screen, as
@@ -70,9 +103,14 @@ class PartItem : public QQuickFramebufferObject {
   [[nodiscard]] QVariantList GetAxes() const;
 
   /**
+   * @brief Distance of the grid lines in meters, a round number of grid units
+   */
+  [[nodiscard]] double GetGridStep() const;
+
+  /**
    * @brief Show the whole part from one side, see GetView()
    */
-  Q_INVOKABLE void showView(const QString& name);
+  Q_INVOKABLE void showView(const QString& name, bool animated = true);
 
   /**
    * @brief Show the whole part without rotating it
@@ -81,7 +119,8 @@ class PartItem : public QQuickFramebufferObject {
 
  signals:
   void meshChanged();
-  void colorChanged();
+  void styleChanged();
+  void gridStepChanged();
   void viewChanged();
   // ! The user rotated, moved or zoomed the part.
   void navigated();
@@ -94,20 +133,48 @@ class PartItem : public QQuickFramebufferObject {
   void wheelEvent(QWheelEvent* event) override;
 
  private:
+  struct Camera {
+    QQuaternion rotation;
+    double zoom{1};
+    QPointF offset;
+  };
+
+  [[nodiscard]] QMatrix4x4 GetProjection(const Camera& camera) const;
+
+  /**
+   * @brief The camera that shows the whole part with a rotation
+   */
+  [[nodiscard]] Camera FitCamera(const QQuaternion& rotation) const;
+
+  /**
+   * @brief Show the whole part, and keep doing so if its size changes
+   */
+  void Fit(const QQuaternion& rotation, bool animated);
+
   // ! Convert to the range from -1 to 1 that OpenGL uses.
   [[nodiscard]] QPointF ToView(const QPointF& position) const;
 
   MeshPointer mesh_;
   QColor color_{"#9FB3C8"};
-  QQuaternion rotation_;
+  double metalness_{0};
+  double roughness_{0.5};
+  RenderMode render_mode_{ShadedWithEdges};
+  QColor wire_color_{"#FFFFFF"};
+  bool grid_{true};
+  QColor grid_color_{"#808080"};
+  double grid_unit_{1e-3};
+  int duration_{0};
+
+  Camera camera_;
+  Camera start_;
+  Camera target_;
+  QVariantAnimation animation_;
   QString view_;
   bool perspective_{true};
   // ! Fit again if the part or the size of the item changes, until the user
   // ! moves or zooms.
   bool keep_fitting_{true};
   double fit_zoom_{1};
-  double zoom_{1};
-  QPointF offset_;
   QPointF last_position_;
 };
 } // namespace hexametric::gui

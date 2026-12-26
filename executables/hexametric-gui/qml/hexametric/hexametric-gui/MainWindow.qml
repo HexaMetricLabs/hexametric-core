@@ -88,7 +88,7 @@ ApplicationWindow {
   }
   Shortcut {
     sequence: "Ctrl+1"
-    onActivated: viewport.showView("perspective")
+    onActivated: viewport.showView("isometric")
   }
   Shortcut {
     sequence: "Ctrl+2"
@@ -100,7 +100,7 @@ ApplicationWindow {
   }
   Shortcut {
     sequence: "Ctrl+4"
-    onActivated: viewport.showView("side")
+    onActivated: viewport.showView("right")
   }
 
   header: AppToolBar {

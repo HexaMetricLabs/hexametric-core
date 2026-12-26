@@ -52,8 +52,8 @@ Rectangle {
   // A new part starts in the default view
   Connections {
     target: backend
-    function onShapeChanged() { part.showView("perspective") }
-    function onFileChanged() { part.showView("perspective") }
+    function onShapeChanged() { part.showView("isometric") }
+    function onFileChanged() { part.showView("isometric") }
   }
 
   // Nothing to see
@@ -102,10 +102,10 @@ Rectangle {
 
     Repeater {
       model: [
-        {name: "perspective", label: "Perspective"},
+        {name: "isometric", label: "Isometric"},
         {name: "front", label: "Front"},
         {name: "top", label: "Top"},
-        {name: "side", label: "Side"}
+        {name: "right", label: "Right"}
       ]
 
       Hx.Button {
