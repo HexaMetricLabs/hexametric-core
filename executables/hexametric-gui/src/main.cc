@@ -44,6 +44,7 @@
 
 #include "hexametric/hexametric-gui/part_item.h"        // for PartItem
 #include "hexametric/hexametric-gui/software_version.h" // for GetVersion
+#include "hexametric/hexametric-gui/system_theme.h"     // for SystemTheme
 
 namespace {
 constexpr auto kQrcPrefix{"qrc:/"};
@@ -80,11 +81,13 @@ int main(int argc, char** argv) {
 
   qmlRegisterType<hexametric::gui::PartItem>("HexaMetric", 1, 0, "PartItem");
   hexametric::gui::Backend hexametric_backend;
+  hexametric::gui::SystemTheme system_theme;
 
   QQmlApplicationEngine app_engine;
   app_engine.addImportPath(kQrcPrefix);
 
   app_engine.rootContext()->setContextProperty("backend", &hexametric_backend);
+  app_engine.rootContext()->setContextProperty("systemTheme", &system_theme);
 
   app_engine.load(QString(kQrcPrefix) + kQrcAppPrefix + "main.qml");
   if (app_engine.rootObjects().isEmpty()) {
