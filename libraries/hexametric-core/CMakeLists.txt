@@ -4,19 +4,15 @@ project(hexametric-core)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
   set(HEXAMETRIC_RESOURCES_PATH "${HEXAMETRIC_HOME}/resources/")
-elseif(CMAKE_BUILD_TYPE STREQUAL "Release")
-  set(HEXAMETRIC_RESOURCES_PATH "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_INCLUDEDIR}/hexametric/resources/")
+  file(COPY resources DESTINATION "${HEXAMETRIC_HOME}")
+else()
+  set(HEXAMETRIC_RESOURCES_PATH "${CMAKE_INSTALL_FULL_DATADIR}/hexametric/resources/")
 endif()
 
 configure_file(config/resources.h.in
   ${CMAKE_CURRENT_BINARY_DIR}/include/hexametric/${PROJECT_NAME}/resources.h)
 
-file(
-  COPY resources
-  DESTINATION ${HEXAMETRIC_HOME}
-)
-
-add_library(${PROJECT_NAME} SHARED
+add_library(${PROJECT_NAME}
   src/interface/object_interface.cc
   src/materials/alloy_coppers.cc
   src/materials/alloy_steels.cc
@@ -28,6 +24,7 @@ add_library(${PROJECT_NAME} SHARED
 )
 
 add_library(hexametric::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_17)
 
 target_include_directories(${PROJECT_NAME} PUBLIC 
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

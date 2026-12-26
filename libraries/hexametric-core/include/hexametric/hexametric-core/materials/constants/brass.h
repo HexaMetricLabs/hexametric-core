@@ -58,7 +58,6 @@ constexpr auto kUnspecified{"Unspecified"};
 // ! Key to get the config suffix for this material type.
 constexpr auto kConfigKey{"materials/brass_config.lua"};
 // ! String constant to get path to the configuration for this material type.
-const std::string kConfigPath{std::string(core::kResourcesPath) +
-                              std::string(kConfigKey)};
+const std::string kConfigPath{core::ResourceFile(kConfigKey)};
 } // namespace hexametric::core::materials::constants::brass
 #endif // HEXAMETRIC_CORE_LIBRARIES_HEXAMETRIC_CORE_MATERIALS_CONSTANTS_BRASS_H_

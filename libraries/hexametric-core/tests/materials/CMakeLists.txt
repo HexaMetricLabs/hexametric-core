@@ -9,12 +9,11 @@ add_executable(alloy_coppers_test
 
 target_link_libraries(alloy_coppers_test
   PUBLIC
-    gtest::gtest
+    GTest::gtest
   PRIVATE
     hexametric::hexametric-base
     hexametric::${PROJECT_NAME}
     hexametric::third_party::units
-    pthread
 )
 
 gtest_add_tests(TARGET      alloy_coppers_test
@@ -29,12 +28,11 @@ add_executable(alloy_steels_test
 
 target_link_libraries(alloy_steels_test
   PUBLIC
-    gtest::gtest
+    GTest::gtest
   PRIVATE
     hexametric::hexametric-base
     hexametric::${PROJECT_NAME}
     hexametric::third_party::units
-    pthread
 )
 
 gtest_add_tests(TARGET      alloy_steels_test
@@ -49,12 +47,11 @@ add_executable(aluminium_test
 
 target_link_libraries(aluminium_test
   PUBLIC
-    gtest::gtest
+    GTest::gtest
   PRIVATE
     hexametric::hexametric-base
     hexametric::${PROJECT_NAME}
     hexametric::third_party::units
-    pthread
 )
 
 gtest_add_tests(TARGET      aluminium_test
@@ -69,12 +66,11 @@ add_executable(brass_test
 
 target_link_libraries(brass_test
   PUBLIC
-    gtest::gtest
+    GTest::gtest
   PRIVATE
     hexametric::hexametric-base
     hexametric::${PROJECT_NAME}
     hexametric::third_party::units
-    pthread
 )
 
 gtest_add_tests(TARGET      brass_test
@@ -89,12 +85,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(bronz_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      bronz_test
@@ -109,12 +104,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(copper_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      copper_test
@@ -129,12 +123,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(magnesium_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      magnesium_test
@@ -149,12 +142,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(nickel_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      nickel_test
@@ -169,12 +161,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(plastic_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      plastic_test
@@ -189,12 +180,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(stainless_steel_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      stainless_steel_test
@@ -209,12 +199,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(steel_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      steel_test
@@ -229,12 +218,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(titanium_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      titanium_test
@@ -249,12 +237,11 @@ gtest_add_tests(TARGET      brass_test
 
 # target_link_libraries(zinc_test
 #   PUBLIC
-#     gtest::gtest
+#     GTest::gtest
 #   PRIVATE
 #     hexametric::hexametric-base
 #     hexametric::${PROJECT_NAME}
 #     hexametric::third_party::units
-#     pthread
 # )
 
 # gtest_add_tests(TARGET      zinc_test

@@ -30,11 +30,22 @@
 #ifndef HEXAMETRIC_LIBRARIES_HEXAMETRIC_CORE_MATERIALS_CONFIG_RESOURCES_H_
 #define HEXAMETRIC_LIBRARIES_HEXAMETRIC_CORE_MATERIALS_CONFIG_RESOURCES_H_
 
+#include <cstdlib>
+#include <filesystem>
+#include <string>
+
 /**
  * @brief HexaMetric Core namespace
  */
 namespace hexametric::core {
 // ! String constant to get path to the hexametric resources.
 constexpr auto kResourcesPath = "@HEXAMETRIC_RESOURCES_PATH@";
+/** Resolve a material file, honoring an explicit runtime data directory. */
+inline std::string ResourceFile(const char* relative_path) {
+  const char* directory = std::getenv("HEXAMETRIC_RESOURCE_DIR");
+  const std::filesystem::path root =
+      directory && *directory ? directory : kResourcesPath;
+  return (root / relative_path).string();
+}
 } // namespace hexametric::core
 #endif // HEXAMETRIC_LIBRARIES_HEXAMETRIC_CORE_MATERIALS_CONFIG_RESOURCES_H_

@@ -1,25 +1,5 @@
-# Environmental Variables
+# Runtime data
 
-## HEXAMETRIC_SOURCE
+Debug builds copy the material Lua files into `~/.hexametric/resources`. Release builds default to the configured data directory, normally `<prefix>/share/hexametric/resources`. Set `HEXAMETRIC_RESOURCE_DIR` before starting the application to use another directory containing the `materials/` subdirectory, including a relocated SDK.
 
-An environment variable `HEXAMETRIC_SOURCE` is defined to point at the root directory
-of the codebase. To set it, run from the repository root.
-
-```bash
-source tools/envsetup.sh
-```
-
-Developers should add this command (pointing at the `.sh` file in your
-filesystem) to their user `~/.bashrc` (or equivalent) file to automatically
-run it at every shell instantiation.
-
-## HEXAMETRIC_HOME
-
-`HEXAMETRIC_HOME` is a CMake variable that you will see often around the
-codebase and the documentation. By default the location is:
-
-```bash
-~/.hexametric
-```
-
-That is, a folder called `.hexametric` under the Linux user home.
+`VCPKG_ROOT` selects the vcpkg checkout for the optional `vcpkg-dev` preset. The native presets use the platform's CMake packages.

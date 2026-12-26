@@ -1,21 +1,26 @@
-# HexaMetric core library
+# HexaMetric
 
-[![Build Status](https://jenkins.mergimhalimi.com/buildStatus/icon?job=hexametric-core%2Fmain)](https://jenkins.mergimhalimi.com/job/hexametric-core/job/main/)
-[![CMake](https://github.com/hexametriclabs/hexametric-core/actions/workflows/cmake.yml/badge.svg?branch=main)](https://github.com/hexametriclabs/hexametric-core/actions/workflows/cmake.yml)
+HexaMetric calculates physical properties from a part's geometry and material. The C++ library, command-line application and Qt Quick desktop application share one CMake build. Other applications can use the installed `hexametric::hexametric-core` target.
 
-This repository contains the main codebase for the `hexametric-core` library.
+## Build
 
-## What is hexametric-core
+From the checkout on Debian 12 or Ubuntu 24.04:
 
-The `hexametric-core` library is designed to determine the mass of an object by taking into account its material and shape. It can handle stl and dxf file formats, and the user can specify the desired thickness when extruding the dxf file. The library includes material properties conforming to the International System of Units (SI), but the user can customize these properties using LUA configuration files. However, using custom parameters will result in a watermark on the report. The library uses strongly-typed data types from a third-party library, which has been modified to remove old-style casting. The third-party library used is available at <https://github.com/nholthaus/units>.
+```sh
+sudo tools/installers/essentials.sh
+cmake --preset dev
+cmake --build --preset dev
+ctest --preset dev
+build/dev/executables/hexametric-cli/hexametric-cli
+```
 
-## Instructions
+For the desktop application, install Qt as described in [Setup](docs/SETUP.md) and use the `desktop` preset. To run the CLI using only Docker:
 
-- [Environment Variables](docs/ENVIRONMENT.md)
-- [Environment Setup](docs/SETUP.md)
-- [How to Build](docs/BUILD.md)
-- [All about Tests](docs/TESTS.md)
+```sh
+docker build -t hexametric-cli .
+docker run --rm hexametric-cli
+```
 
-## Jenkins Server
-
-Access Jenkins server [here](https://jenkins.mergimhalimi.com/job/hexametric-core/)
+- [Presets, packaging and external consumers](docs/BUILD.md)
+- [Runtime data and environment](docs/ENVIRONMENT.md)
+- [Tests](docs/TESTS.md)

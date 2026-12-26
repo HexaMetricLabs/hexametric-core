@@ -1,57 +1,36 @@
-# Build the HexaMetric core library
+# Build and install
 
-The HexaMetric core library is built using CMake, therefore two steps are needed:
+Run `cmake --preset NAME` followed by `cmake --build --preset NAME` from the repository root.
 
-## CMake Configuration
+| Preset | Output |
+|---|---|
+| dev | Debug shared libraries, CLI, example and tests |
+| desktop | dev plus the Qt Quick GUI |
+| vcpkg-dev | dev using the pinned Lua and GoogleTest ports |
+| release | Release shared libraries and CLI |
+| static | Release static libraries for embedding |
 
-Run these commands from the repository root after sourcing `tools/envsetup.sh`.
+Run `ctest --preset dev`, `ctest --preset desktop` or `ctest --preset vcpkg-dev` after the corresponding build. Set `HEXAMETRIC_BUILD_CLI`, `HEXAMETRIC_BUILD_GUI`, `BUILD_SHARED_LIBS`, `BUILD_EXAMPLES`, `BUILD_DOCS` and `BUILD_TESTS` at configure time to select individual targets.
 
-### Debug configuration
+## External CMake application
 
-```bash
-cmake -S $HEXAMETRIC_SOURCE -B build/hexametric-core-Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+```sh
+cmake --preset release -DCMAKE_INSTALL_PREFIX="$PWD/build/install"
+cmake --build --preset release
+cmake --install build/release
+cmake -S tests/consumer -B build/consumer -DCMAKE_PREFIX_PATH="$PWD/build/install"
+cmake --build build/consumer
+LD_LIBRARY_PATH="$PWD/build/install/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ctest --test-dir build/consumer --output-on-failure
 ```
 
-### Configure Build with all Tests
+An application can use `find_package(hexametric-core CONFIG REQUIRED)` and `target_link_libraries(my_app PRIVATE hexametric::hexametric-core)`. Lua development files must be available to its toolchain.
 
-```bash
-cmake -S $HEXAMETRIC_SOURCE -B build/hexametric-core-Debug -G Ninja -DBUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+## Debian packages
+
+```sh
+cmake --preset release -DCMAKE_INSTALL_PREFIX=/usr -DHEXAMETRIC_BUILD_GUI=ON
+cmake --build --preset release
+cpack --config build/release/CPackConfig.cmake -B build/packages
 ```
 
-### Configure Build with Doxygen Documentation
-
-```bash
-cmake -S $HEXAMETRIC_SOURCE -B build/hexametric-core-Debug -G Ninja -DBUILD_DOCS=ON -DCMAKE_BUILD_TYPE=Debug
-```
-
-## Build
-
-Run from the repository root.
-
-```bash
-cmake --build build/hexametric-core-Debug --config Debug
-```
-
-## Install and consume the CMake package
-
-Set the install prefix at configure time so the Release library can locate its Lua resources.
-
-```bash
-cmake -S "$HEXAMETRIC_SOURCE" -B build/hexametric-core-Release -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/install"
-cmake --build build/hexametric-core-Release
-cmake --install build/hexametric-core-Release
-```
-
-In a separate CMake project, link the exported target:
-
-```cmake
-find_package(hexametric-core 0.2.0 CONFIG REQUIRED)
-target_link_libraries(my_application PRIVATE hexametric::hexametric-core)
-```
-
-Pass the absolute install directory in `CMAKE_PREFIX_PATH` when configuring that project.
-
-## Documentation
-
-Open `docs/doxygen/html/index.html` in the build directory.
+Install the core and CLI packages for headless use. Add the GUI package for Qt Quick or the development package for headers and CMake exports. The GitHub Actions workflow also builds the static SDK and attaches tested Linux artifacts on a matching version tag.

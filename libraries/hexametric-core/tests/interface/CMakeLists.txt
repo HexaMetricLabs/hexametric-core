@@ -8,12 +8,11 @@ add_executable(object_interface_test
 
 target_link_libraries(object_interface_test
   PUBLIC
-    gtest::gtest
+    GTest::gtest
   PRIVATE
     hexametric::hexametric-base
     hexametric::${PROJECT_NAME}
     hexametric::third_party::units
-    pthread
 )
 
 gtest_add_tests(TARGET      object_interface_test

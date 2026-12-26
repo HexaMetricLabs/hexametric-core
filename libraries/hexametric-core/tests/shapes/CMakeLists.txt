@@ -9,12 +9,11 @@ add_executable(cylinder_test
 
 target_link_libraries(cylinder_test
   PUBLIC
-    gtest::gtest
+    GTest::gtest
   PRIVATE
     ${PROJECT_NAME}
     hexametric::hexametric-base
     hexametric::third_party::units
-    pthread
 )
 
 gtest_add_tests(TARGET      cylinder_test
@@ -30,7 +29,7 @@ gtest_add_tests(TARGET      cylinder_test
 
 # target_link_libraries(
 #   square_bar_test
-#   gtest::gtest
+#   GTest::gtest
 #   ${PROJECT_NAME}
 # )
 
@@ -47,7 +46,7 @@ gtest_add_tests(TARGET      cylinder_test
 
 # target_link_libraries(
 #   square_tubing_test
-#   gtest::gtest
+#   GTest::gtest
 #   ${PROJECT_NAME}
 # )
 

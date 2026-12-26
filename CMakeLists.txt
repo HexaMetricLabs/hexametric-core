@@ -1,110 +1,46 @@
-cmake_minimum_required(VERSION 3.15)
-
-################################################################################
-#
-# Project definition
-#
-################################################################################
-
-# Define the project
-project(hexametric-core
-        VERSION 0.2.0
-        HOMEPAGE_URL "https://github.com/hexametriclabs/hexametric-core"
-        DESCRIPTION "hexametric-core library"
-        LANGUAGES CXX
-)
+cmake_minimum_required(VERSION 3.21)
+project(hexametric-core VERSION 0.2.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
+option(BUILD_SHARED_LIBS "Build shared HexaMetric libraries" ON)
+option(BUILD_TESTS "Build the core test suite" OFF)
+option(BUILD_EXAMPLES "Build the example application" OFF)
+option(BUILD_DOCS "Generate Doxygen documentation" OFF)
+option(HEXAMETRIC_BUILD_CLI "Build the command-line application" ON)
+option(HEXAMETRIC_BUILD_GUI "Build the Qt Quick application" OFF)
 
-# Set C and C++ standards
-set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-
-if(CMAKE_BUILD_TYPE STREQUAL "Debug")
-  set(BUILD_TESTS ON)
-  set(BUILD_EXAMPLES ON)
-elseif(CMAKE_BUILD_TYPE STREQUAL "Release")
-  set(BUILD_TESTS ON)
-  # set(BUILD_RELEASE ON)
-endif()
-
-# Set the project version.
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 set(HEXAMETRIC_CORE_NAME ${PROJECT_NAME})
 set(HEXAMETRIC_CORE_VERSION ${PROJECT_VERSION})
 set(HEXAMETRIC_CORE_MAJOR ${PROJECT_VERSION_MAJOR})
 set(HEXAMETRIC_CORE_MINOR ${PROJECT_VERSION_MINOR})
 set(HEXAMETRIC_CORE_PATCH ${PROJECT_VERSION_PATCH})
-
-# Set the HexaMetric core source directory.
-set(HEXAMETRIC_SOURCE ${PROJECT_SOURCE_DIR})
-
-# Set the HexaMetric core home directory.
 set(HEXAMETRIC_HOME "$ENV{HOME}/.hexametric")
 
-################################################################################
-#
-# Additional CMake functionalities
-#
-################################################################################
-
-# Additional CMake modules are added here to allow finding libraries not
-# natively supported by CMake and to be able to include CMake files
-# uder third_party/ redirectly.
-set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH}
-  "${CMAKE_SOURCE_DIR}/cmake"
-  "${CMAKE_SOURCE_DIR}/cmake/modules"
-  "${CMAKE_SOURCE_DIR}/third_party"
-)
-
-# Initialize the package manager.
-include(conan)
-
-# Search for all third party dependencies
-include(third_party)
-
-# This adds the packaging steps.
-include(test-ctest)
-
-################################################################################
-#
-# CMake targets definition
-#
-################################################################################
-
-if(${BUILD_DOCS})
-  # This adds the doxygen documentation.
+find_package(Lua 5.4 REQUIRED)
+include(cmake/lua-target.cmake)
+if(BUILD_TESTS)
+  enable_testing()
+  find_package(GTest CONFIG REQUIRED)
+endif()
+if(BUILD_DOCS)
+  find_package(Doxygen REQUIRED)
   add_subdirectory(docs)
 endif()
 
-# This adds the libraries.
 add_subdirectory(libraries)
-
-if (${BUILD_EXAMPLES})
-  # This adds the examples executables.
+if(HEXAMETRIC_BUILD_CLI)
+  add_subdirectory(executables/hexametric-cli)
+endif()
+if(HEXAMETRIC_BUILD_GUI)
+  add_subdirectory(executables/hexametric-gui)
+endif()
+if(BUILD_EXAMPLES)
   add_subdirectory(examples)
 endif()
-
-# This adds the compile flags.
-target_compile_options(${PROJECT_NAME} PRIVATE -O2 -Wall -Wextra -Werror)
-
-# This adds the linker flags.
-target_link_options(${PROJECT_NAME} PRIVATE -flto)
-
-################################################################################
-#
-# Installation and Deployment
-#
-################################################################################
-
-include(install)
-
-# This adds the packaging steps.
-# @todo(jimmyhalimi): Commented out for now, until time comes to fix this.
-# include(pack-cpack)
-
-if(${BUILD_RELEASE})
-  # @todo(jimmyhalimi): Commented out for now, until time comes to fix this.
-  # This adds the deployment steps.
-  # include(deploy)
+include(cmake/install.cmake)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND BUILD_SHARED_LIBS)
+  include(cmake/packages.cmake)
 endif()

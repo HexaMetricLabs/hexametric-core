@@ -15,12 +15,11 @@ target_include_directories(lua_handler_test
 
 target_link_libraries(lua_handler_test
   PUBLIC
-    gtest::gtest
+    GTest::gtest
   PRIVATE
     hexametric::hexametric-base
     hexametric::${PROJECT_NAME}
     hexametric::third_party::units
-    pthread
 )
 
 gtest_add_tests(TARGET      lua_handler_test

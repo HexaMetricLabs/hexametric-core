@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.21)
+project(hexametric-consumer LANGUAGES CXX)
+find_package(hexametric-core 0.2 CONFIG REQUIRED)
+add_executable(consumer main.cc)
+target_link_libraries(consumer PRIVATE hexametric::hexametric-core)
+enable_testing()
+add_test(NAME installed-package COMMAND consumer)

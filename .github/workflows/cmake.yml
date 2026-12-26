@@ -1,49 +1,76 @@
 name: CMake
-
 on:
   push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
-    types: [closed]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        build_type: [Debug, Release]
-
+  linux:
+    runs-on: ubuntu-24.04
     steps:
-    - uses: actions/checkout@v3
-
-    - name: Environment setup
-      run: sudo tools/installers/essentials.sh
-
-    - name: Configure CMake
-      run: cmake -B ${{github.workspace}}/build/hexametric-core-${{matrix.build_type}} -G Ninja -DCMAKE_BUILD_TYPE=${{matrix.build_type}}
-
-    - name: Build
-      run: cmake --build ${{github.workspace}}/build/hexametric-core-${{matrix.build_type}} --config ${{matrix.build_type}}
-
-    - name: Test
-      working-directory: ${{github.workspace}}/build/hexametric-core-${{matrix.build_type}}
-      run: ctest -C ${{matrix.build_type}}
-
-    - name: Package
-      run: echo 'Package stage is in progress'
-
-    - name: Deploy
-      run: echo 'Deploy stage is in progress'
-
-  trigger:
-    runs-on: ubuntu-latest
-    needs: build
-    if: github.event.pull_request.merged == true
-
-    steps:
-      - name: Send repository dispatch event
-        uses: peter-evans/repository-dispatch@v1
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo tools/installers/essentials.sh
+          sudo apt-get install -y qtbase5-dev qtdeclarative5-dev qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qtquick-controls2
+      - name: Build and test the desktop checkout
+        run: |
+          cmake --preset desktop
+          cmake --build --preset desktop --parallel 2
+          ctest --preset desktop
+          build/desktop/executables/hexametric-cli/hexametric-cli
+      - name: Build and test release packages
+        run: |
+          cmake --preset release -DCMAKE_INSTALL_PREFIX=/usr -DHEXAMETRIC_BUILD_GUI=ON
+          cmake --build --preset release --parallel 2
+          cpack --config build/release/CPackConfig.cmake -B dist
+          sudo apt-get install -y ./dist/*.deb
+          hexametric-cli
+          cmake -S tests/consumer -B build/consumer
+          cmake --build build/consumer
+          ctest --test-dir build/consumer --output-on-failure
+          QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software timeout 4 hexametric-gui >build/gui.log 2>&1 || test "$?" -eq 124
+          grep -F 'Selected shape: Unspecified' build/gui.log
+      - name: Build standalone static SDK
+        run: |
+          cmake --preset static -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build --preset static --parallel 2
+          DESTDIR="$PWD/build/sdk" cmake --install build/static
+          cmake -S tests/consumer -B build/static-consumer -Dhexametric-core_DIR="$PWD/build/sdk/usr/share/cmake/hexametric-core"
+          cmake --build build/static-consumer
+          ctest --test-dir build/static-consumer --output-on-failure
+          tar -C build/sdk/usr -czf dist/hexametric-static-linux-amd64.tar.gz .
+      - uses: actions/upload-artifact@v4
         with:
-          repository: hexametriclabs/hexametriclabs.github.io
-          event-type: hexametric-core-pr-merged
-          token: ${{secrets.HEXAMETRIC_SECRET}}
+          name: linux-amd64
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+  cli-image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t hexametric-cli .
+      - run: docker run --rm hexametric-cli
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, cli-image]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-amd64
+          path: dist
+      - name: Publish tested assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(dpkg-deb -f "$(find dist -name 'hexametric-core_*.deb' -print -quit)" Version)
+          test "$GITHUB_REF_NAME" = "v$version"
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes

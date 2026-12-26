@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "dev",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "BUILD_TESTS": "ON",
+        "BUILD_EXAMPLES": "ON"
+      }
+    },
+    {
+      "name": "desktop",
+      "inherits": "dev",
+      "cacheVariables": {"HEXAMETRIC_BUILD_GUI": "ON"}
+    },
+    {
+      "name": "vcpkg-dev",
+      "inherits": "dev",
+      "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {"VCPKG_MANIFEST_FEATURES": "tests"}
+    },
+    {
+      "name": "release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+    },
+    {
+      "name": "static",
+      "inherits": "release",
+      "cacheVariables": {"BUILD_SHARED_LIBS": "OFF", "HEXAMETRIC_BUILD_CLI": "OFF"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "dev", "configurePreset": "dev"},
+    {"name": "desktop", "configurePreset": "desktop"},
+    {"name": "vcpkg-dev", "configurePreset": "vcpkg-dev"},
+    {"name": "release", "configurePreset": "release"},
+    {"name": "static", "configurePreset": "static"}
+  ],
+  "testPresets": [
+    {"name": "dev", "configurePreset": "dev", "output": {"outputOnFailure": true}},
+    {"name": "desktop", "configurePreset": "desktop", "output": {"outputOnFailure": true}},
+    {"name": "vcpkg-dev", "configurePreset": "vcpkg-dev", "output": {"outputOnFailure": true}}
+  ]
+}

@@ -1,7 +1,0 @@
-[requires]
-gtest/1.13.0
-lua/5.4.4
-
-[generators]
-CMakeDeps
-CMakeToolchain

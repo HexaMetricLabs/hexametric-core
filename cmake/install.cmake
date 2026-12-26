@@ -1,59 +1,3 @@
-# Include the default CMAKE_INSTALL_LIBDIR and CMAKE_INSTALL_INCLUDEDIR values.
-include(GNUInstallDirs)
-
-############################################################
-# INSTALL THIRD PARTY HEADERS
-############################################################
-
-# Include paths coming from Conan installations
-include(${CMAKE_BINARY_DIR}/conan_toolchain.cmake)
-
-############################################################
-# GOOGLE TEST
-############################################################
-
-# Install the Google Test headers.
-install(
-  DIRECTORY ${GTest_INCLUDE_DIRS}/
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-)
-
-############################################################
-# LUA
-############################################################
-
-# Install the Lua headers.
-install(
-  DIRECTORY ${lua_INCLUDE_DIR}/
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-)
-
-############################################################
-# INSTALL THIRD PARTY LIBRARIES
-############################################################
-
-install(
-  DIRECTORY ${CMAKE_LIBRARY_PATH}
-  DESTINATION ${CMAKE_INSTALL_PREFIX}
-)
-
-############################################################
-# INSTALL HEXAMETRIC-CORE LIBRARY
-############################################################
-
-# Set the RPATH when installing packages
-set_target_properties(hexametric-base PROPERTIES
-  INSTALL_RPATH "$ORIGIN"
-)
-
-set_target_properties(${PROJECT_NAME} PROPERTIES
-  INSTALL_RPATH "$ORIGIN"
-)
-
-set_target_properties(units PROPERTIES
-  INSTALL_RPATH "$ORIGIN"
-)
-
 include(CMakePackageConfigHelpers)
 write_basic_package_version_file(
   "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}-config-version.cmake"
@@ -62,8 +6,9 @@ write_basic_package_version_file(
 )
 install(FILES
   "${CMAKE_CURRENT_SOURCE_DIR}/cmake/hexametric-core-config.cmake"
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/lua-target.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}-config-version.cmake"
-  DESTINATION share/cmake/${PROJECT_NAME}
+  DESTINATION share/cmake/${PROJECT_NAME} COMPONENT development
 )
 
 # Install the library targets and their corresponding headers
@@ -74,58 +19,56 @@ install(
     units
   EXPORT ${PROJECT_NAME}-config
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT runtime
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT development
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR} COMPONENT runtime
 )
 
 install(
   EXPORT ${PROJECT_NAME}-config
-  DESTINATION share/cmake/${PROJECT_NAME}
+  DESTINATION share/cmake/${PROJECT_NAME} COMPONENT development
   NAMESPACE hexametric::
   FILE ${PROJECT_NAME}-targets.cmake
 )
 
 install(
   DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/hexametric-base/include/hexametric
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT development
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
   DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/libraries/hexametric-base/include/hexametric
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT development
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
   DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/${PROJECT_NAME}/include/hexametric
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT development
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
   DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/libraries/${PROJECT_NAME}/include/hexametric
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT development
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
   DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/third_party/units/include/hexametric
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT development
   FILES_MATCHING PATTERN "*.h*"
   PATTERN "CMakeLists.txt" EXCLUDE
 )
 
 install(
   DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/libraries/${PROJECT_NAME}/resources
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/hexametric
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/hexametric COMPONENT runtime
 )
 
-add_custom_target(
-  uninstall
-  COMMAND ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/cmake/uninstall.cmake
-)
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/hexametric-core COMPONENT runtime)
