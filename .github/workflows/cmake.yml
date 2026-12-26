@@ -81,7 +81,7 @@ jobs:
           path: dist
       - name: Run the CLI on Windows
         run: |
-          unzip -q dist/hexametric-cli-windows-amd64.zip -d app
+          powershell -NoProfile -Command "Expand-Archive dist/hexametric-cli-windows-amd64.zip app"
           app/bin/hexametric-cli.exe --shape square-bar --side 100 --length 2000 --material aluminium --grade 6061 | tr -d '\r' | grep -E '^Mass +54 kg$'
           app/bin/hexametric-cli.exe --list
   release:
