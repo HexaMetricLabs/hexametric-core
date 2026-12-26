@@ -15,6 +15,9 @@ Rectangle {
   readonly property var material: backend.material
   readonly property bool hasResult: result.mass !== undefined
   readonly property bool hasMaterial: material.density !== undefined
+  readonly property bool printed: result.printedMass !== undefined
+  readonly property string materialName: hasMaterial
+    ? material.family + (material.grade ? ", " + material.grade : "") : ""
   readonly property bool precious: material.fineness !== undefined
   readonly property string metal: hasMaterial ? material.family.toLowerCase() : ""
   readonly property string shape: backend.shapes[backend.shapeIndex] || ""
@@ -32,8 +35,12 @@ Rectangle {
         lines.push(name + ": " + text + " " + unitName)
       }
     }
-    lines.push("Material: " + material.family + ", " + material.grade)
+    lines.push("Material: " + materialName)
     add("Mass", Format.number(result.mass / massUnit.kilograms, false), massUnit.name)
+    if (printed) {
+      add("Printed mass", Format.number(result.printedMass / massUnit.kilograms, false),
+          massUnit.name + " with " + Format.plain(backend.printInfill * 100) + " % infill")
+    }
     add("Volume", Format.number(result.volume / Math.pow(unit.bigMeters, 3), false), unit.big + "³")
     add("Surface area", Format.number(result.surfaceArea / Math.pow(unit.bigMeters, 2), false), unit.big + "²")
     if (precious) {
@@ -123,6 +130,65 @@ Rectangle {
       unit: "kg/m"
     }
 
+    // 3D print
+    Hx.SectionHeader {
+      visible: root.hasResult && backend.printable
+      text: "3D print"
+    }
+
+    Hx.FormRow {
+      visible: root.hasResult && backend.printable
+      label: "Infill"
+
+      Hx.NumberInput {
+        id: infillInput
+        name: "Infill"
+        suffix: "%"
+        factor: 0.01
+        maximum: 1
+        example: 0.2
+        Component.onCompleted: setValue(backend.printInfill)
+        onEdited: backend.setPrintInfill(value)
+      }
+    }
+
+    Hx.FormRow {
+      visible: root.hasResult && backend.printable
+      label: "Shell"
+
+      Hx.NumberInput {
+        id: shellInput
+        name: "Shell thickness"
+        suffix: root.unit.name
+        factor: root.unit.meters
+        example: 0.0012
+        Component.onCompleted: setValue(backend.printShell)
+        onEdited: backend.setPrintShell(value > 0 ? value : 0)
+      }
+    }
+
+    Connections {
+      target: backend
+      function onPrintChanged() {
+        infillInput.setValue(backend.printInfill)
+        shellInput.setValue(backend.printShell)
+      }
+    }
+
+    Hx.ValueRow {
+      visible: root.hasResult && root.printed
+      emphasized: true
+      label: "Printed mass"
+      value: Format.number(Format.scaled(root.result.printedMass, root.massUnit.kilograms))
+      unit: root.massUnit.name
+    }
+
+    Hx.Message {
+      visible: root.hasResult && backend.printable
+      text: root.printed ? "Estimate without supports. Your slicer gives the exact value."
+                         : "Enter the infill to estimate the mass of a printed part."
+    }
+
     // Cost
     Hx.SectionHeader {
       visible: root.hasResult
@@ -196,18 +262,18 @@ Rectangle {
             ? "Enter a price to calculate the cost."
             : root.precious
               ? "Pure " + root.metal + " content × your price. Other metals in the alloy, work and waste are not included."
-              : "Mass × your price. Work and waste are not included."
+              : (root.printed ? "Printed mass" : "Mass") + " × your price. Work and waste are not included."
     }
 
     // Length for a mass
     Hx.SectionHeader {
-      visible: root.hasResult && root.result.massPerLength !== undefined
+      visible: root.hasResult && root.result.massPerLength !== undefined && !root.printed
       text: root.lengthName + " for a target mass"
     }
 
     Row {
       width: parent.width
-      visible: root.hasResult && root.result.massPerLength !== undefined
+      visible: root.hasResult && root.result.massPerLength !== undefined && !root.printed
       spacing: 6
 
       Hx.NumberInput {
@@ -236,7 +302,7 @@ Rectangle {
     }
 
     Hx.ValueRow {
-      visible: root.hasResult && root.result.massPerLength !== undefined && targetMass.value > 0
+      visible: root.hasResult && root.result.massPerLength !== undefined && !root.printed && targetMass.value > 0
       emphasized: true
       label: root.lengthName
       value: Format.number(targetMass.value / root.result.massPerLength / root.unit.meters)
@@ -252,7 +318,7 @@ Rectangle {
     Text {
       width: parent.width
       visible: root.hasMaterial
-      text: root.hasMaterial ? root.material.family + ", " + root.material.grade : ""
+      text: root.materialName
       color: Hx.Theme.textSecondary
       font.pixelSize: Hx.Theme.fontBody
       elide: Text.ElideRight
@@ -270,6 +336,14 @@ Rectangle {
       label: "Melting starts at"
       value: root.material.meltingPoint === undefined
              ? "" : String(Math.round(root.material.meltingPoint - 273.15))
+      unit: "°C"
+    }
+
+    Hx.ValueRow {
+      visible: root.hasMaterial && root.material.glassTransition !== undefined
+      label: "Glass transition"
+      value: root.material.glassTransition === undefined
+             ? "" : String(Math.round(root.material.glassTransition - 273.15))
       unit: "°C"
     }
 
@@ -295,7 +369,7 @@ Rectangle {
 
     Text {
       width: parent.width
-      visible: root.hasMaterial
+      visible: root.hasMaterial && root.material.source !== ""
       text: root.hasMaterial ? "Typical values from " + Format.links(root.material.source) : ""
       textFormat: Text.StyledText
       wrapMode: Text.WordWrap

@@ -325,6 +325,92 @@ TEST(BackendTest, CalculatesCost) {
   EXPECT_FALSE(restarted.GetResult().contains("cost"));
 }
 
+TEST(BackendTest, KeepsPricesOfRenamedGrades) {
+  const QTemporaryDir folder;
+  QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope,
+                     folder.path());
+  QCoreApplication::setOrganizationName("HexaMetricTest");
+  QCoreApplication::setApplicationName("renamed_test");
+  // Stored by a version that listed these grades twice
+  QSettings().setValue("prices/EUR/Steel/4140", 3);
+  QSettings().setValue("prices/EUR/Titanium/6Al-4V", 40);
+
+  Backend backend;
+  Select(backend, "Square bar", "Titanium", "Grade 5");
+  EXPECT_EQ(backend.GetPrice(), 40);
+  Select(backend, "Square bar", "Alloy steel", "4140");
+  EXPECT_EQ(backend.GetPrice(), 3);
+  backend.setPrice(4);
+  EXPECT_EQ(backend.GetPrice(), 4);
+  EXPECT_FALSE(QSettings().contains("prices/EUR/Steel/4140"));
+  backend.setPrice(0);
+  EXPECT_EQ(backend.GetPrice(), 0);
+}
+
+TEST(BackendTest, UsesCustomDensity) {
+  Backend backend;
+  backend.SetShapeIndex(backend.GetShapes().indexOf("Square bar"));
+  backend.setDimension(0, 0.1);
+  backend.setDimension(1, 1);
+  backend.SetMaterialIndex(backend.GetMaterials().indexOf("Custom density"));
+  EXPECT_TRUE(backend.IsCustomMaterial());
+  EXPECT_TRUE(backend.GetGrades().isEmpty());
+  EXPECT_EQ(backend.GetNextStep(), "Enter the density.");
+  backend.setDensity(1234);
+  EXPECT_EQ(backend.GetNextStep(), "");
+  EXPECT_NEAR(backend.GetResult()["mass"].toDouble(), 12.34, 1e-9);
+  for (const double invalid : {0.0, -1.0, std::nan("")}) {
+    backend.setDensity(invalid);
+    EXPECT_TRUE(backend.GetResult().isEmpty());
+  }
+  backend.setDensity(1234);
+  backend.SetMaterialIndex(0);
+  EXPECT_FALSE(backend.IsCustomMaterial());
+  EXPECT_TRUE(backend.GetResult().isEmpty());
+  backend.reset();
+  ExpectEmpty(backend);
+  EXPECT_TRUE(std::isnan(backend.GetDensity()));
+}
+
+TEST(BackendTest, SearchesMaterials) {
+  Backend backend;
+  EXPECT_TRUE(backend.searchMaterials("").isEmpty());
+  const auto found = backend.searchMaterials("1.4404");
+  ASSERT_EQ(found.size(), 1);
+  const auto entry = found[0].toMap();
+  EXPECT_EQ(entry["title"], "316L");
+  EXPECT_EQ(entry["detail"], "Stainless steel");
+  backend.SetMaterialIndex(entry["materialIndex"].toInt());
+  backend.SetGradeIndex(entry["gradeIndex"].toInt());
+  EXPECT_EQ(backend.GetMaterialProperties()["grade"], "316L");
+}
+
+TEST(BackendTest, EstimatesPrintedMass) {
+  Backend backend;
+  Select(backend, "Square bar", "Plastic", "PLA");
+  backend.setDimension(0, 0.02);
+  backend.setDimension(1, 0.02);
+  EXPECT_TRUE(backend.IsPrintable());
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.setPrintInfill(0.2);
+  backend.setPrintShell(1e-3);
+  EXPECT_NEAR(backend.GetResult()["mass"].toDouble(), 0.00992, 1e-12);
+  EXPECT_NEAR(backend.GetResult()["printedMass"].toDouble(), 0.0043648, 1e-12);
+  // Not valid
+  backend.setPrintInfill(1.5);
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.setPrintInfill(0.2);
+  backend.setPrintShell(0);
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.setPrintShell(1e-3);
+
+  Select(backend, "Square bar", "Steel", "A36");
+  EXPECT_FALSE(backend.IsPrintable());
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.reset();
+  EXPECT_TRUE(std::isnan(backend.GetPrintInfill()));
+}
+
 /**
  * @brief Volume and surface area that the triangles of a mesh enclose, in SI
  * units. The volume is only right if all triangles face outwards.

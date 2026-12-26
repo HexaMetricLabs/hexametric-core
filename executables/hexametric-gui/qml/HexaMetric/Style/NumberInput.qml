@@ -13,13 +13,16 @@ Item {
   // Common value in SI units, shown as an example in an empty field
   property real example: NaN
   property string name
+  // Largest value in SI units
+  property real maximum: Infinity
 
   // NaN if the field is empty or invalid. Use setValue to change it.
   property real value: NaN
   readonly property bool empty: field.text.trim() === ""
   readonly property bool invalid: !empty && !(value > 0)
   readonly property string error: !invalid || !showError
-    ? "" : field.text.indexOf(",") >= 0 ? "Use a point for decimals, such as 12.5" : "Enter a number above 0"
+    ? "" : field.text.indexOf(",") >= 0 ? "Use a point for decimals, such as 12.5"
+      : maximum < Infinity ? "Enter a number above 0, up to " + toText(maximum) : "Enter a number above 0"
 
   // Don't complain while the user is still typing, for example "0.5"
   property bool showError: false
@@ -42,7 +45,7 @@ Item {
       return NaN
     }
     var number = Number(text) * factor
-    return number > 0 && isFinite(number) ? number : NaN
+    return number > 0 && isFinite(number) && number <= maximum ? number : NaN
   }
 
   width: parent ? parent.width : 0

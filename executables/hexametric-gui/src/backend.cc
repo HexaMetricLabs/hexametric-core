@@ -35,6 +35,11 @@ QString ToQString(std::string_view text) {
 int StlIndex() { return static_cast<int>(shapes::ShapeTypes().size()); }
 int DxfIndex() { return StlIndex() + 1; }
 
+// The custom density comes after the material families of core
+int CustomIndex() {
+  return static_cast<int>(materials::MaterialFamilies().size());
+}
+
 /**
  * @brief The dimensions the user can enter for a shape
  */
@@ -77,6 +82,10 @@ void Backend::reset() {
   grades_.clear();
   file_.clear();
   file_unit_ = 1e-3;
+  density_ = std::numeric_limits<double>::quiet_NaN();
+  custom_material_.reset();
+  print_infill_ = std::numeric_limits<double>::quiet_NaN();
+  print_shell_ = core::interface::PrintSettings{}.shell.to<double>();
   ClearDimensions();
   LoadFile();
   emit shapeChanged();
@@ -84,6 +93,7 @@ void Backend::reset() {
   emit materialChanged();
   emit gradeChanged();
   emit priceChanged();
+  emit printChanged();
   UpdateShape();
   emit wasReset();
 }
@@ -261,18 +271,21 @@ QStringList Backend::GetMaterials() const {
   for (const auto& family : materials::MaterialFamilies()) {
     names.push_back(ToQString(family));
   }
+  names << "Custom density";
   return names;
 }
 
 void Backend::SetMaterialIndex(int index) {
-  if (index == material_index_ || index < 0 ||
-      index >= static_cast<int>(materials::MaterialFamilies().size())) {
+  if (index == material_index_ || index < 0 || index > CustomIndex()) {
     return;
   }
   material_index_ = index;
   grade_index_ = -1;
-  grades_ = materials::MaterialsInFamily(
-      materials::MaterialFamilies().at(material_index_));
+  grades_.clear();
+  if (!IsCustomMaterial()) {
+    grades_ = materials::MaterialsInFamily(
+        materials::MaterialFamilies().at(material_index_));
+  }
   emit materialChanged();
   emit gradeChanged();
   emit priceChanged();
@@ -298,6 +311,59 @@ void Backend::SetGradeIndex(int index) {
   Calculate();
 }
 
+QVariantList Backend::searchMaterials(const QString& text) const {
+  QVariantList list;
+  const auto families = GetMaterials();
+  for (const auto* material : materials::SearchMaterials(text.toStdString())) {
+    const auto grades = materials::MaterialsInFamily(material->family);
+    const auto grade = std::find_if(grades.begin(), grades.end(),
+                                    [material](const auto& other) {
+                                      return other.grade == material->grade;
+                                    });
+    list.push_back(QVariantMap{
+        {"title", ToQString(material->grade)},
+        {"detail", ToQString(material->family)},
+        {"materialIndex", families.indexOf(ToQString(material->family))},
+        {"gradeIndex", static_cast<int>(grade - grades.begin())}});
+  }
+  return list;
+}
+
+bool Backend::IsCustomMaterial() const {
+  return material_index_ == CustomIndex();
+}
+
+void Backend::setDensity(double density) {
+  density_ = density;
+  custom_material_.reset();
+  if (std::isfinite(density) && density > 0) {
+    custom_material_ = materials::CustomMaterial(
+        units::density::kilograms_per_cubic_meter_t{density});
+  }
+  emit gradeChanged();
+  emit priceChanged();
+  Calculate();
+}
+
+bool Backend::IsPrintable() const {
+  const auto* material = GetMaterial();
+  return material != nullptr &&
+         (IsCustomMaterial() || material->family == "Plastic" ||
+          material->family == "Reinforced plastic");
+}
+
+void Backend::setPrintInfill(double infill) {
+  print_infill_ = infill >= 0 && infill <= 1
+                      ? infill
+                      : std::numeric_limits<double>::quiet_NaN();
+  Calculate();
+}
+
+void Backend::setPrintShell(double meters) {
+  print_shell_ = meters;
+  Calculate();
+}
+
 void Backend::copyToClipboard(const QString& text) const {
   QGuiApplication::clipboard()->setText(text);
 }
@@ -317,20 +383,41 @@ void Backend::ClearDimensions() {
 }
 
 const materials::Material* Backend::GetMaterial() const {
+  if (IsCustomMaterial()) {
+    return custom_material_ ? &*custom_material_ : nullptr;
+  }
   return grade_index_ < 0 ? nullptr : &grades_.at(grade_index_);
 }
 
-QString Backend::GetPriceKey() const {
+QStringList Backend::GetPriceKeys() const {
   const auto* material = GetMaterial();
   if (material == nullptr) {
-    return "";
+    return {};
   }
-  auto key = "prices/" + currency_ + "/" + ToQString(material->family);
-  if (!material->fineness) {
-    // A slash would start a new group in the settings
-    key += "/" + ToQString(material->grade).replace('/', '-');
+  const auto group = "prices/" + currency_ + "/";
+  const auto family = ToQString(material->family);
+  if (material->fineness || IsCustomMaterial()) {
+    return {group + family};
   }
-  return key;
+  // A slash in the grade would start a new group in the settings
+  QStringList keys{group + family + "/" +
+                   ToQString(material->grade).replace('/', '-')};
+  // Aliases are the names that a grade had before
+  for (const auto& alias : material->aliases) {
+    const auto name = ToQString(alias);
+    keys << group + (name.contains('/') ? name : family + "/" + name);
+  }
+  return keys;
+}
+
+double Backend::GetStoredPrice() const {
+  const QSettings settings;
+  for (const auto& key : GetPriceKeys()) {
+    if (const auto price = settings.value(key, 0).toDouble(); price > 0) {
+      return price;
+    }
+  }
+  return 0;
 }
 
 void Backend::SetCurrency(const QString& currency) {
@@ -361,21 +448,19 @@ void Backend::SetPriceUnit(const QString& unit) {
 }
 
 double Backend::GetPrice() const {
-  if (GetMaterial() == nullptr) {
-    return 0;
-  }
-  return QSettings().value(GetPriceKey(), 0).toDouble() *
-         ToKilograms(GetPriceUnit());
+  return GetStoredPrice() * ToKilograms(GetPriceUnit());
 }
 
 void Backend::setPrice(double price) {
   if (GetMaterial() == nullptr) {
     return;
   }
+  const auto keys = GetPriceKeys();
+  for (const auto& key : keys) {
+    QSettings().remove(key);
+  }
   if (std::isfinite(price) && price > 0) {
-    QSettings().setValue(GetPriceKey(), price / ToKilograms(GetPriceUnit()));
-  } else {
-    QSettings().remove(GetPriceKey());
+    QSettings().setValue(keys.first(), price / ToKilograms(GetPriceUnit()));
   }
   Calculate();
 }
@@ -426,6 +511,9 @@ QVariantMap Backend::GetMaterialProperties() const {
   if (material->melting_point) {
     properties["meltingPoint"] = material->melting_point->to<double>();
   }
+  if (material->glass_transition) {
+    properties["glassTransition"] = material->glass_transition->to<double>();
+  }
   if (material->poissons_ratio) {
     properties["poissonsRatio"] = *material->poissons_ratio;
   }
@@ -448,7 +536,10 @@ QString Backend::GetNextStep() const {
   if (material_index_ < 0) {
     return "Select a material.";
   }
-  return grade_index_ < 0 ? "Select a grade." : "";
+  if (GetMaterial() != nullptr) {
+    return "";
+  }
+  return IsCustomMaterial() ? "Enter the density." : "Select a grade.";
 }
 
 void Backend::Calculate() {
@@ -463,13 +554,20 @@ void Backend::Calculate() {
     if (const auto mass_per_length = object.GetMassPerLength()) {
       result_["massPerLength"] = mass_per_length->to<double>();
     }
+    auto used_mass = mass;
+    if (IsPrintable() && !std::isnan(print_infill_) && print_shell_ > 0) {
+      used_mass = object
+                      .GetPrintedMass(
+                          {print_infill_, units::length::meter_t{print_shell_}})
+                      .to<double>();
+      result_["printedMass"] = used_mass;
+    }
     // Only the pure metal has a value in precious metals
-    const auto paid_mass = mass * material->fineness.value_or(1);
+    const auto paid_mass = used_mass * material->fineness.value_or(1);
     if (material->fineness) {
       result_["pureMass"] = paid_mass;
     }
-    if (const auto price = QSettings().value(GetPriceKey(), 0).toDouble();
-        price > 0) {
+    if (const auto price = GetStoredPrice(); price > 0) {
       result_["cost"] = paid_mass * price;
     }
   }

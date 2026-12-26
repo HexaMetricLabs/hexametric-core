@@ -17,6 +17,7 @@
 #include <QVariant>     // for QVariant
 #include <QVariantList> // for QVariantList
 #include <QVariantMap>  // for QVariantMap
+#include <limits>       // for std::numeric_limits
 #include <memory>       // for std::unique_ptr
 #include <optional>     // for std::optional
 #include <vector>       // for std::vector
@@ -60,6 +61,11 @@ class Backend : public QObject {
   Q_PROPERTY(QStringList grades READ GetGrades NOTIFY materialChanged)
   Q_PROPERTY(
       int gradeIndex READ GetGradeIndex WRITE SetGradeIndex NOTIFY gradeChanged)
+  Q_PROPERTY(bool customMaterial READ IsCustomMaterial NOTIFY materialChanged)
+  Q_PROPERTY(double density READ GetDensity NOTIFY gradeChanged)
+  Q_PROPERTY(bool printable READ IsPrintable NOTIFY gradeChanged)
+  Q_PROPERTY(double printInfill READ GetPrintInfill NOTIFY printChanged)
+  Q_PROPERTY(double printShell READ GetPrintShell NOTIFY printChanged)
   Q_PROPERTY(
       QString currency READ GetCurrency WRITE SetCurrency NOTIFY priceChanged)
   Q_PROPERTY(QString priceUnit READ GetPriceUnit WRITE SetPriceUnit NOTIFY
@@ -182,6 +188,9 @@ class Backend : public QObject {
    */
   [[nodiscard]] const MeshPointer& GetMesh() const { return mesh_; }
 
+  /**
+   * @brief The material families, followed by one for a custom density
+   */
   [[nodiscard]] QStringList GetMaterials() const;
   [[nodiscard]] int GetMaterialIndex() const { return material_index_; }
 
@@ -193,6 +202,41 @@ class Backend : public QObject {
   [[nodiscard]] QStringList GetGrades() const;
   [[nodiscard]] int GetGradeIndex() const { return grade_index_; }
   void SetGradeIndex(int index);
+
+  /**
+   * @brief Find grades in all families, the best matches come first
+   *
+   * Each one has a "title", a "detail", a "materialIndex" and a "gradeIndex".
+   */
+  Q_INVOKABLE QVariantList searchMaterials(const QString& text) const;
+
+  /**
+   * @brief True if the user enters the density instead of a grade
+   */
+  [[nodiscard]] bool IsCustomMaterial() const;
+
+  /**
+   * @brief The entered density in kg/m^3, or NaN
+   */
+  [[nodiscard]] double GetDensity() const { return density_; }
+  Q_INVOKABLE void setDensity(double density);
+
+  /**
+   * @brief True if the selected material is used for 3D printing
+   */
+  [[nodiscard]] bool IsPrintable() const;
+
+  /**
+   * @brief Infill of a 3D printed part from 0 to 1, or NaN for a solid part
+   */
+  [[nodiscard]] double GetPrintInfill() const { return print_infill_; }
+  Q_INVOKABLE void setPrintInfill(double infill);
+
+  /**
+   * @brief Thickness of the walls of a 3D printed part in meters
+   */
+  [[nodiscard]] double GetPrintShell() const { return print_shell_; }
+  Q_INVOKABLE void setPrintShell(double meters);
 
   /**
    * @brief Prices are stored for each currency, there is no conversion
@@ -251,6 +295,7 @@ class Backend : public QObject {
   void materialChanged();
   void gradeChanged();
   void priceChanged();
+  void printChanged();
   void geometryChanged();
   void resultChanged();
   void wasReset();
@@ -265,7 +310,17 @@ class Backend : public QObject {
    * @brief The selected grade, or nullptr
    */
   [[nodiscard]] const core::materials::Material* GetMaterial() const;
-  [[nodiscard]] QString GetPriceKey() const;
+
+  /**
+   * @brief Where the price of the material is stored, followed by the places
+   * that older versions used
+   */
+  [[nodiscard]] QStringList GetPriceKeys() const;
+
+  /**
+   * @brief Price of the material for one kg, or 0 if it isn't known
+   */
+  [[nodiscard]] double GetStoredPrice() const;
 
   int shape_index_{-1};
   int material_index_{-1};
@@ -282,6 +337,10 @@ class Backend : public QObject {
   MeshPointer mesh_;
   QString currency_;
   std::vector<core::materials::Material> grades_;
+  double density_{std::numeric_limits<double>::quiet_NaN()};
+  std::optional<core::materials::Material> custom_material_;
+  double print_infill_{std::numeric_limits<double>::quiet_NaN()};
+  double print_shell_{core::interface::PrintSettings{}.shell.to<double>()};
   QVariantMap result_;
 };
 } // namespace hexametric::gui

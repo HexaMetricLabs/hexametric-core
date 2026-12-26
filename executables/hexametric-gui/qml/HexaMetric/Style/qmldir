@@ -9,6 +9,7 @@ Logo 1.0 Logo.qml
 Message 1.0 Message.qml
 NumberInput 1.0 NumberInput.qml
 ScrollPane 1.0 ScrollPane.qml
+SearchInput 1.0 SearchInput.qml
 ScrollIndicator 1.0 ScrollIndicator.qml
 SectionHeader 1.0 SectionHeader.qml
 ToolTip 1.0 ToolTip.qml

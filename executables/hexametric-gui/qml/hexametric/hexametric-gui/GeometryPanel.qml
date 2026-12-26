@@ -124,6 +124,27 @@ Rectangle {
     Hx.SectionHeader { text: "Material" }
 
     Hx.FormRow {
+      label: "Search"
+
+      Hx.SearchInput {
+        id: searchInput
+        width: parent.width
+        placeholderText: "e.g. PLA or 1.4301"
+        Accessible.name: "Search for a material"
+        onSearched: results = backend.searchMaterials(text)
+        onSelected: {
+          backend.materialIndex = entry.materialIndex
+          backend.gradeIndex = entry.gradeIndex
+        }
+
+        Connections {
+          target: backend
+          function onWasReset() { searchInput.clear() }
+        }
+      }
+    }
+
+    Hx.FormRow {
       label: "Material"
 
       Hx.ComboBox {
@@ -137,6 +158,26 @@ Rectangle {
     }
 
     Hx.FormRow {
+      visible: backend.customMaterial
+      label: "Density"
+
+      Hx.NumberInput {
+        id: densityInput
+        name: "Density"
+        suffix: "kg/m³"
+        example: 1200
+        Component.onCompleted: setValue(backend.density)
+        onEdited: backend.setDensity(value)
+
+        Connections {
+          target: backend
+          function onWasReset() { densityInput.setValue(NaN) }
+        }
+      }
+    }
+
+    Hx.FormRow {
+      visible: !backend.customMaterial
       label: "Grade"
       enabled: backend.materialIndex >= 0
 

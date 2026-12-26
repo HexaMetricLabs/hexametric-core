@@ -12,6 +12,7 @@
         <file>NumberInput.qml</file>
         <file>ScrollPane.qml</file>
         <file>ScrollIndicator.qml</file>
+        <file>SearchInput.qml</file>
         <file>SectionHeader.qml</file>
         <file>ToolTip.qml</file>
         <file>ValueRow.qml</file>
