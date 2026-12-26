@@ -8,14 +8,17 @@
  */
 #ifndef HEXAMETRIC_GUI_BACKEND_H_
 #define HEXAMETRIC_GUI_BACKEND_H_
+#include <hexametric/hexametric-core/interface/object_interface.h> // for Object
 #include <hexametric/hexametric-core/materials/material.h> // for Material
 
-#include <QObject>      // for QObject
-#include <QString>      // for QString
-#include <QStringList>  // for QStringList
-#include <QVariantList> // for QVariantList
-#include <QVariantMap>  // for QVariantMap
-#include <vector>       // for std::vector
+#include <QObject>                                     // for QObject
+#include <QString>                                     // for QString
+#include <QStringList>                                 // for QStringList
+#include <QVariantList>                                // for QVariantList
+#include <QVariantMap>                                 // for QVariantMap
+#include <hexametric/hexametric-core/shapes/shapes.hh> // for Section, StlShape
+#include <optional>                                    // for std::optional
+#include <vector>                                      // for std::vector
 
 namespace hexametric::gui {
 /**
@@ -30,6 +33,8 @@ class Backend : public QObject {
   Q_PROPERTY(
       int shapeIndex READ GetShapeIndex WRITE SetShapeIndex NOTIFY shapeChanged)
   Q_PROPERTY(QVariantList dimensions READ GetDimensions NOTIFY shapeChanged)
+  Q_PROPERTY(bool needsFile READ NeedsFile NOTIFY shapeChanged)
+  Q_PROPERTY(QString fileName READ GetFileName NOTIFY fileChanged)
   Q_PROPERTY(QStringList materials READ GetMaterials CONSTANT)
   Q_PROPERTY(int materialIndex READ GetMaterialIndex WRITE SetMaterialIndex
                  NOTIFY materialChanged)
@@ -44,6 +49,31 @@ class Backend : public QObject {
   [[nodiscard]] QStringList GetShapes() const;
   [[nodiscard]] int GetShapeIndex() const { return shape_index_; }
   void SetShapeIndex(int index);
+
+  /**
+   * @brief True if the shape comes from an STL or DXF file
+   */
+  [[nodiscard]] bool NeedsFile() const;
+
+  /**
+   * @brief Name of the selected file without its folder, or empty
+   */
+  [[nodiscard]] QString GetFileName() const;
+
+  /**
+   * @brief Let the user choose a file for the selected shape
+   */
+  Q_INVOKABLE void chooseFile();
+
+  /**
+   * @brief Use a file for the selected shape
+   */
+  void SetFile(const QString& path);
+
+  /**
+   * @brief Set the unit of files that don't store it, in meters
+   */
+  Q_INVOKABLE void setFileUnit(double meters);
 
   /**
    * @brief Name and value of each dimension of the selected shape
@@ -81,19 +111,28 @@ class Backend : public QObject {
 
  signals:
   void shapeChanged();
+  void fileChanged();
   void materialChanged();
   void gradeChanged();
   void resultChanged();
 
  private:
   void LoadDefaultDimensions();
+  void LoadFile();
   void LoadGrades();
+  void AddProperties(const core::interface::Object& object,
+                     const core::shapes::Shape& shape);
   void Calculate();
 
   int shape_index_{0};
   int material_index_{0};
   int grade_index_{0};
   std::vector<double> dimensions_;
+  QString file_;
+  double file_unit_{1e-3};
+  QString file_error_;
+  std::optional<core::shapes::StlShape> model_;
+  std::optional<core::shapes::Section> section_;
   std::vector<core::materials::Material> grades_;
   QVariantMap result_;
 };

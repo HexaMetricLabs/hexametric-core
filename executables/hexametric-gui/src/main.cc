@@ -28,7 +28,7 @@
  */
 #include <hexametric/hexametric-base/software_version.h> // for GetVersion
 
-#include <QGuiApplication>       // for QGuiApplication
+#include <QApplication>          // for QApplication
 #include <QQmlApplicationEngine> // for QQmlApplicationEngine
 #include <QQmlContext>           // for QQmlContext
 #include <cstdlib>               // for EXIT_FAILURE
@@ -47,10 +47,10 @@ int main(int argc, char** argv) {
   if (!qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_STYLE")) {
     qputenv("QT_QUICK_CONTROLS_STYLE", "Fusion");
   }
-  QGuiApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
-  QGuiApplication app(argc, argv);
+  QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+  QApplication app(argc, argv);
   // Lets the desktop find the name and icon in hexametric.desktop
-  QGuiApplication::setDesktopFileName("hexametric");
+  QApplication::setDesktopFileName("hexametric");
 
   std::cout << hexametric::base::GetVersion() << std::endl;
   std::cout << hexametric::gui::GetVersion() << std::endl;

@@ -6,22 +6,25 @@
  * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
  * @license This project is released under the MIT license, see LICENSE.
  */
-#include <cctype>    // for std::tolower
-#include <charconv>  // for std::from_chars
-#include <cmath>     // for std::pow, std::round
-#include <exception> // for std::exception
-#include <iomanip>   // for std::setw
-#include <iostream>  // for std::cout, std::cerr
-#include <map>       // for std::map
-#include <stdexcept> // for std::invalid_argument
-#include <string>    // for std::string
-#include <vector>    // for std::vector
+#include <cctype>     // for std::tolower
+#include <charconv>   // for std::from_chars
+#include <cmath>      // for std::pow, std::round
+#include <exception>  // for std::exception
+#include <filesystem> // for std::filesystem::path
+#include <iomanip>    // for std::setw
+#include <iostream>   // for std::cout, std::cerr
+#include <map>        // for std::map
+#include <memory>     // for std::unique_ptr
+#include <sstream>    // for std::ostringstream
+#include <stdexcept>  // for std::invalid_argument
+#include <string>     // for std::string
+#include <vector>     // for std::vector
 
 #include "hexametric/hexametric-base/names.h"           // for NormalizeName
 #include "hexametric/hexametric-cli/software_version.h" // for GetVersion
 #include "hexametric/hexametric-core/interface/object_interface.h" // for Object
 #include "hexametric/hexametric-core/materials/material.h" // for FindMaterial
-#include "hexametric/hexametric-core/shapes/shape_types.h" // for CreateShape
+#include "hexametric/hexametric-core/shapes/shapes.hh"     // for CreateShape
 #include "hexametric/third_party/units/units.h"            // for units::*
 
 namespace {
@@ -36,14 +39,19 @@ constexpr auto kUsage =
 
 Usage:
   hexametric-cli --shape NAME --DIMENSION VALUE... --material NAME --grade NAME
+  hexametric-cli --file PART.stl --material NAME --grade NAME
+  hexametric-cli --file SECTION.dxf --length VALUE --material NAME --grade NAME
   hexametric-cli --list
 
 Options:
   --shape NAME        Shape, see --list
   --DIMENSION VALUE   Dimension of the shape, see --list
+  --file PATH         Closed 3D model (.stl), or the outline of a cross-section
+                      (.dxf, holes are cut out) that needs a --length
   --material NAME     Material, see --list
   --grade NAME        Grade of the material, see --list
-  --unit UNIT         Unit of all lengths: mm (default), cm, m or in
+  --unit UNIT         Unit of all lengths: mm (default), cm, m or in. A unit that
+                      is stored in a DXF file comes first
   --target-mass KG    Calculate the length that gives this mass
   --list              Show all shapes with their dimensions, and all materials
   --version           Show the version
@@ -160,6 +168,10 @@ void PrintLists() {
   }
 }
 
+void PrintText(const std::string& name, const std::string& value) {
+  std::cout << std::left << std::setw(22) << name << value << '\n';
+}
+
 void PrintRow(const std::string& name, double value, const std::string& unit) {
   std::cout << std::left << std::setw(22) << name << std::setprecision(6)
             << value << (unit.empty() ? "" : " ") << unit << '\n';
@@ -168,8 +180,8 @@ void PrintRow(const std::string& name, double value, const std::string& unit) {
 void PrintPart(const shapes::Shape& shape, const materials::Material& material,
                const LengthUnit& unit, bool only_section) {
   const Object object(shape, material);
-  std::cout << std::left << std::setw(22) << "Material" << material.family
-            << ' ' << material.grade << '\n';
+  PrintText("Material",
+            std::string(material.family) + " " + std::string(material.grade));
   if (!only_section) {
     PrintRow("Mass", object.GetMass().to<double>(), "kg");
     PrintRow("Volume",
@@ -200,38 +212,86 @@ void PrintPart(const shapes::Shape& shape, const materials::Material& material,
   }
 }
 
+/**
+ * @brief Take the length, or a placeholder if the length is calculated
+ */
+meter_t TakeLength(Options& options, const LengthUnit& unit, bool find_length) {
+  if (!find_length) {
+    return meter_t{TakeNumber(options, "length") * unit.meters};
+  }
+  if (Has(options, "length")) {
+    throw std::invalid_argument(
+        "Use either --length or --target-mass, not both");
+  }
+  return meter_t{1.0};
+}
+
+std::unique_ptr<shapes::Shape> MakeShape(Options& options,
+                                         const LengthUnit& unit,
+                                         bool find_length) {
+  const auto& type = shapes::FindShapeType(Take(options, "shape"));
+  std::vector<meter_t> dimensions;
+  for (const auto& dimension : type.dimensions) {
+    dimensions.push_back(
+        dimension.name == "Length"
+            ? TakeLength(options, unit, find_length)
+            : meter_t{TakeNumber(options, OptionName(dimension.name)) *
+                      unit.meters});
+  }
+  auto shape = shapes::CreateShape(type, dimensions);
+  PrintText("Shape", std::string(type.name));
+  return shape;
+}
+
+std::unique_ptr<shapes::Shape> ReadShape(Options& options,
+                                         const LengthUnit& unit,
+                                         bool find_length) {
+  if (Has(options, "shape")) {
+    throw std::invalid_argument("Use either --shape or --file, not both");
+  }
+  const std::filesystem::path file = Take(options, "file");
+  const auto extension = base::NormalizeName(file.extension().string());
+  if (extension == "dxf") {
+    const auto length = TakeLength(options, unit, find_length);
+    auto shape = std::make_unique<shapes::ExtrudedShape>(
+        shapes::ReadDxfSection(file, meter_t{unit.meters}), length);
+    PrintText("Shape", file.filename().string());
+    return shape;
+  }
+  if (extension != "stl") {
+    throw std::invalid_argument("The file must be an .stl or a .dxf file");
+  }
+  if (find_length) {
+    throw std::invalid_argument("--target-mass doesn't work with STL files");
+  }
+  auto shape = std::make_unique<shapes::StlShape>(file, meter_t{unit.meters});
+  PrintText("Shape", file.filename().string());
+  // Shows if the unit is right
+  std::ostringstream size;
+  for (const auto& side : shape->GetSize()) {
+    size << (size.tellp() > 0 ? " x " : "") << side.to<double>() / unit.meters;
+  }
+  PrintText("Size", size.str() + " " + unit.name);
+  return shape;
+}
+
 void Run(Options options) {
   const auto unit =
       FindUnit(Has(options, "unit") ? Take(options, "unit") : "mm");
   const bool find_length = Has(options, "target-mass");
   const double target_mass =
       find_length ? TakeNumber(options, "target-mass") : 0;
-
-  const auto& type = shapes::FindShapeType(Take(options, "shape"));
-  std::vector<meter_t> dimensions;
-  for (const auto& dimension : type.dimensions) {
-    if (find_length && dimension.name == "Length") {
-      if (Has(options, "length")) {
-        throw std::invalid_argument(
-            "Use either --length or --target-mass, not both");
-      }
-      dimensions.emplace_back(1.0);
-    } else {
-      dimensions.emplace_back(TakeNumber(options, OptionName(dimension.name)) *
-                              unit.meters);
-    }
-  }
-  const auto shape = shapes::CreateShape(type, dimensions);
-
   const auto family = Take(options, "material");
   const auto& material =
       materials::FindMaterial(family, Take(options, "grade"));
+
+  const auto shape = Has(options, "file")
+                         ? ReadShape(options, unit, find_length)
+                         : MakeShape(options, unit, find_length);
   if (!options.empty()) {
     throw std::invalid_argument("Unknown option for this shape: --" +
                                 options.begin()->first);
   }
-
-  std::cout << std::left << std::setw(22) << "Shape" << type.name << '\n';
   if (find_length) {
     const auto length =
         Object(*shape, material)

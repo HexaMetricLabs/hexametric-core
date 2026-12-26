@@ -58,6 +58,7 @@ ApplicationWindow {
 
   function summary() {
     var text = "Shape: " + shapeBox.currentText
+      + (backend.needsFile ? ", " + backend.fileName : "")
     for (var i = 0; i < dimensionFields.count; ++i) {
       var field = dimensionFields.itemAt(i)
       text += "\n" + field.label + ": " + lengthText(field.meters)
@@ -168,7 +169,63 @@ ApplicationWindow {
 
       Item { width: 1; height: 8 }
 
-      SectionLabel { text: "Dimensions" }
+      SectionLabel {
+        visible: backend.needsFile
+        text: "File"
+      }
+
+      Button {
+        width: parent.width
+        height: 32
+        visible: backend.needsFile
+        text: fileMetrics.elidedText || "Choose file…"
+        onClicked: backend.chooseFile()
+
+        TextMetrics {
+          id: fileMetrics
+          text: backend.fileName
+          elide: Text.ElideMiddle
+          elideWidth: inputs.width - 70
+        }
+      }
+
+      Item {
+        width: parent.width
+        height: 32
+        visible: backend.needsFile
+
+        Label {
+          anchors.verticalCenter: parent.verticalCenter
+          text: "Unit in the file"
+        }
+
+        ComboBox {
+          anchors.right: parent.right
+          width: 90
+          height: 32
+          model: root.units.map(function (unit) { return unit.name })
+          Accessible.name: "Unit in the file"
+          onActivated: backend.setFileUnit(root.units[index].meters)
+        }
+      }
+
+      Label {
+        width: parent.width
+        visible: backend.needsFile
+        text: backend.dimensions.length === 0
+              ? "STL files don't store their unit, so check the size."
+              : "Only used if the drawing doesn't store its unit."
+        color: "#A9B4C0"
+        font.pixelSize: 12
+        wrapMode: Text.WordWrap
+      }
+
+      Item { width: 1; height: 8; visible: backend.needsFile && backend.dimensions.length > 0 }
+
+      SectionLabel {
+        visible: backend.dimensions.length > 0
+        text: "Dimensions"
+      }
 
       Repeater {
         id: dimensionFields
@@ -187,6 +244,7 @@ ApplicationWindow {
         width: parent.width
         // Fields already show their own message if a value isn't above 0
         visible: root.result.error !== undefined && !root.result.error.endsWith("above 0")
+                 && (!backend.needsFile || backend.fileName !== "")
         text: root.result.error || ""
         color: "#FF9B8A"
         font.pixelSize: 12
@@ -228,6 +286,18 @@ ApplicationWindow {
     anchors.margins: 12
     outline: root.result.outline || []
     length: root.result.length || 0
+    message: {
+      if (root.result.size !== undefined) {
+        return "3D model, " + root.result.size.map(function (side) {
+          return Number((side / root.unit.meters).toPrecision(6))
+        }).join(" × ") + " " + root.unit.name + "\nThere is no drawing for STL files"
+      }
+      if (backend.needsFile && backend.fileName === "") {
+        return "Choose a file to see the part"
+      }
+      return backend.needsFile ? "This part can't be calculated"
+                               : "Enter valid dimensions to see the part"
+    }
   }
 
   // Results

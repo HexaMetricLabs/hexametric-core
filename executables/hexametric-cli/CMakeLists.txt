@@ -39,6 +39,17 @@ if(BUILD_TESTS)
   add_cli_test(not_a_number "--length is not a number: 1,5" ${PART} --length 1,5)
   add_cli_test(negative "Length must be above 0" ${PART} --length -1)
 
+  # 30^3 / 6 mm^3 and (40 * 20 - pi * 5^2) * 100 mm^3 of aluminium
+  set(FILES ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  set(ALUMINIUM --material aluminium --grade 6061)
+  add_cli_test(stl "Size +30 x 30 x 30 mm\n.*Mass +0\\.01215 kg" --file ${FILES}/tetrahedron.stl ${ALUMINIUM})
+  add_cli_test(dxf "Mass +0\\.194794 kg" --file ${FILES}/plate.dxf --length 100 ${ALUMINIUM})
+  # The drawing stores mm, so the unit is only used for the length
+  add_cli_test(dxf_unit "Mass +0\\.194794 kg" --file ${FILES}/plate.dxf --unit cm --length 10 ${ALUMINIUM})
+  add_cli_test(dxf_target_mass "Length +513\\.362 mm" --file ${FILES}/plate.dxf --target-mass 1 ${ALUMINIUM})
+  add_cli_test(stl_target_mass "doesn't work with STL" --file ${FILES}/tetrahedron.stl --target-mass 1 ${ALUMINIUM})
+  add_cli_test(missing_file "Can't open none.stl" --file none.stl ${ALUMINIUM})
+
   # PASS_REGULAR_EXPRESSION ignores the exit code, so check it separately
   add_test(NAME cli.fails_on_error COMMAND ${PROJECT_NAME} --shape blob)
   set_tests_properties(cli.fails_on_error PROPERTIES WILL_FAIL TRUE)

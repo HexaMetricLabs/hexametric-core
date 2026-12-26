@@ -17,6 +17,7 @@ target_link_libraries(backend_test
     hexametric::hexametric-core
     Qt5::Core
     Qt5::Gui
+    Qt5::Widgets
 )
 
 gtest_add_tests(TARGET      backend_test

@@ -6,10 +6,14 @@ HexaMetric calculates the mass and other properties of a part from its geometry 
 
 ```sh
 hexametric-cli --shape pipe --outer-diameter 50 --wall 3 --length 1000 --material aluminium --grade 6061
+hexametric-cli --file part.stl --material steel --grade a36
+hexametric-cli --file section.dxf --length 1000 --material steel --grade a36
 hexametric-cli --list
 ```
 
 `--list` shows all shapes, their dimensions and all materials. Use `--target-mass` instead of `--length` to get the length for a mass in kg.
+
+STL models must be closed. They don't store their unit, so set it with `--unit` if it isn't mm. A DXF drawing is the cross-section of the part, made of lines, arcs, circles, ellipses or polylines. Closed outlines inside of another one are holes. Splines and blocks aren't supported.
 
 ## Library
 

@@ -5,8 +5,10 @@ project(hexametric-core)
 add_library(${PROJECT_NAME}
   src/interface/object_interface.cc
   src/materials/material.cc
+  src/shapes/dxf_section.cc
   src/shapes/extruded_shape.cc
   src/shapes/shape_types.cc
+  src/shapes/stl_shape.cc
 )
 
 add_library(hexametric::${PROJECT_NAME} ALIAS ${PROJECT_NAME})

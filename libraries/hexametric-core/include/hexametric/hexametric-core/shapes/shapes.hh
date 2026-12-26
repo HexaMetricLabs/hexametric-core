@@ -8,7 +8,9 @@
  */
 #ifndef HEXAMETRIC_CORE_SHAPES_SHAPES_H_
 #define HEXAMETRIC_CORE_SHAPES_SHAPES_H_
+#include "hexametric/hexametric-core/shapes/dxf_section.h"
 #include "hexametric/hexametric-core/shapes/extruded_shape.h"
 #include "hexametric/hexametric-core/shapes/shape.h"
 #include "hexametric/hexametric-core/shapes/shape_types.h"
+#include "hexametric/hexametric-core/shapes/stl_shape.h"
 #endif // HEXAMETRIC_CORE_SHAPES_SHAPES_H_

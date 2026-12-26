@@ -10,6 +10,8 @@ Item {
   // Closed loops of {x, y} in meters. Holes are loops inside of another loop.
   property var outline: []
   property real length
+  // Shown instead of the drawing if there is no outline
+  property string message
   readonly property bool valid: outline !== undefined && outline.length > 0
 
   onOutlineChanged: canvas.requestPaint()
@@ -158,7 +160,9 @@ Item {
   Label {
     anchors.centerIn: parent
     visible: !root.valid
-    text: "Enter valid dimensions to see the part"
+    text: root.message
+    horizontalAlignment: Text.AlignHCenter
+    lineHeight: 1.3
     color: "#A9B4C0"
   }
 }
