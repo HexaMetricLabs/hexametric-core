@@ -21,6 +21,7 @@
 #include <memory>          // for std::unique_ptr
 #include <stdexcept>       // for std::invalid_argument
 #include <string_view>     // for std::string_view
+#include <utility>         // for std::move
 
 namespace hexametric::gui {
 namespace {
@@ -72,6 +73,8 @@ QString Join(const QStringList& names) {
 } // namespace
 
 Backend::Backend(QObject* parent) : QObject(parent) {
+  // One after the other, only the last file is wanted
+  loader_.setMaxThreadCount(1);
   currency_ = QSettings().value("currency", "EUR").toString();
 }
 
@@ -80,7 +83,7 @@ void Backend::reset() {
   material_index_ = -1;
   grade_index_ = -1;
   grades_.clear();
-  file_.clear();
+  file_path_.clear();
   file_unit_ = 1e-3;
   density_ = std::numeric_limits<double>::quiet_NaN();
   custom_material_.reset();
@@ -113,7 +116,7 @@ void Backend::SetShapeIndex(int index) {
   }
   shape_index_ = index;
   ClearDimensions();
-  file_.clear();
+  file_path_.clear();
   LoadFile();
   emit shapeChanged();
   emit fileChanged();
@@ -124,7 +127,9 @@ bool Backend::NeedsFile() const {
   return shape_index_ == StlIndex() || shape_index_ == DxfIndex();
 }
 
-QString Backend::GetFileName() const { return QFileInfo(file_).fileName(); }
+QString Backend::GetFileName() const {
+  return QFileInfo(file_path_).fileName();
+}
 
 void Backend::chooseFile() {
   const auto path = QFileDialog::getOpenFileName(
@@ -133,26 +138,56 @@ void Backend::chooseFile() {
       "3D models and drawings (*.stl *.STL *.dxf *.DXF)");
   if (!path.isEmpty()) {
     QSettings().setValue("folder", QFileInfo(path).path());
-    SetFile(path);
+    openFile(QUrl::fromLocalFile(path));
   }
 }
 
+void Backend::openFile(const QUrl& url) {
+  const auto path = url.toLocalFile();
+  if (path.isEmpty()) {
+    return;
+  }
+  SelectFile(path);
+  UseFile({});
+  loading_ = true;
+  emit fileChanged();
+  UpdateShape();
+  loader_.start([this, path, id = load_id_, stl = shape_index_ == StlIndex(),
+                 unit = file_unit_] {
+    auto file = std::make_shared<LoadedFile>(ReadGeometryFile(path, stl, unit));
+    QMetaObject::invokeMethod(
+        this,
+        [this, id, file] {
+          if (id == load_id_) {
+            UseFile(std::move(*file));
+            emit fileChanged();
+            UpdateShape();
+          }
+        },
+        Qt::QueuedConnection);
+  });
+}
+
 void Backend::SetFile(const QString& path) {
+  SelectFile(path);
+  LoadFile();
+  emit fileChanged();
+  UpdateShape();
+}
+
+void Backend::SelectFile(const QString& path) {
   auto index = NeedsFile() ? shape_index_ : DxfIndex();
   if (path.endsWith(".stl", Qt::CaseInsensitive)) {
     index = StlIndex();
   } else if (path.endsWith(".dxf", Qt::CaseInsensitive)) {
     index = DxfIndex();
   }
-  file_ = path;
+  file_path_ = path;
   if (index != shape_index_) {
     shape_index_ = index;
     ClearDimensions();
     emit shapeChanged();
   }
-  LoadFile();
-  emit fileChanged();
-  UpdateShape();
 }
 
 void Backend::setFileUnit(double meters) {
@@ -163,32 +198,48 @@ void Backend::setFileUnit(double meters) {
 }
 
 void Backend::LoadFile() {
-  model_.reset();
-  section_.reset();
-  stored_file_unit_.reset();
-  file_error_.clear();
-  if (!NeedsFile() || file_.isEmpty()) {
-    return;
-  }
-  const bool stl = shape_index_ == StlIndex();
-  if (!file_.endsWith(stl ? ".stl" : ".dxf", Qt::CaseInsensitive)) {
-    file_error_ = "Only STL and DXF files are supported.";
-    return;
+  UseFile(
+      NeedsFile() && !file_path_.isEmpty()
+          ? ReadGeometryFile(file_path_, shape_index_ == StlIndex(), file_unit_)
+          : LoadedFile{});
+}
+
+void Backend::UseFile(LoadedFile file) {
+  ++load_id_;
+  loading_ = false;
+  file_ = std::move(file);
+}
+
+Backend::LoadedFile Backend::ReadGeometryFile(const QString& path, bool stl,
+                                              double unit) {
+  LoadedFile file;
+  if (!path.endsWith(stl ? ".stl" : ".dxf", Qt::CaseInsensitive)) {
+    file.error = "Only STL and DXF files are supported.";
+    return file;
   }
   try {
-    const std::filesystem::path path(file_.toStdU16String());
-    const units::length::meter_t unit{file_unit_};
+    const std::filesystem::path std_path(path.toStdU16String());
+    const units::length::meter_t meters{unit};
+    file.info["bytes"] = QFileInfo(path).size();
     if (stl) {
-      model_ = std::make_shared<shapes::StlShape>(path, unit);
+      file.model = std::make_shared<shapes::StlShape>(std_path, meters);
+      file.model_mesh = MakeMesh(*file.model);
+      file.info["format"] = "STL";
+      file.info["triangles"] =
+          static_cast<int>(file.model->GetCorners().size() / 3);
     } else {
-      section_ = shapes::ReadDxfSection(path, unit);
-      if (const auto stored = shapes::ReadDxfUnit(path)) {
-        stored_file_unit_ = stored->to<double>();
+      file.section = shapes::ReadDxfSection(std_path, meters);
+      if (const auto stored = shapes::ReadDxfUnit(std_path)) {
+        file.stored_unit = stored->to<double>();
       }
+      file.info["format"] = "DXF";
+      file.info["outlines"] = static_cast<int>(file.section->outline.size());
     }
   } catch (const std::exception& error) {
-    file_error_ = QString::fromUtf8(error.what());
+    file = {};
+    file.error = QString::fromUtf8(error.what());
   }
+  return file;
 }
 
 QVariantList Backend::GetDimensions() const {
@@ -215,10 +266,13 @@ QString Backend::GetGeometryState() const {
   if (shape_index_ < 0) {
     return "empty";
   }
+  if (loading_) {
+    return "loading";
+  }
   if (shape_) {
     return "ready";
   }
-  const bool invalid = !file_error_.isEmpty() || !dimension_error_.isEmpty() ||
+  const bool invalid = !file_.error.isEmpty() || !dimension_error_.isEmpty() ||
                        std::any_of(dimensions_.begin(), dimensions_.end(),
                                    [](double meters) { return meters <= 0; });
   return invalid ? "invalid" : "incomplete";
@@ -226,15 +280,18 @@ QString Backend::GetGeometryState() const {
 
 QString Backend::GetGeometryMessage() const {
   if (shape_index_ < 0) {
-    return "Select a shape or open a supported geometry file to get started.";
+    return "Select a shape, or an STL or DXF file, to get started.";
   }
   if (shape_) {
     return "";
   }
-  if (!file_error_.isEmpty()) {
-    return file_error_;
+  if (loading_) {
+    return "Loading " + GetFileName() + "…";
   }
-  if (NeedsFile() && file_.isEmpty()) {
+  if (!file_.error.isEmpty()) {
+    return file_.error;
+  }
+  if (NeedsFile() && file_path_.isEmpty()) {
     return shape_index_ == StlIndex() ? "Choose an STL file."
                                       : "Choose a DXF file.";
   }
@@ -258,9 +315,9 @@ QVariantList Backend::GetSize() const {
   if (!shape_) {
     return {};
   }
-  if (model_) {
+  if (file_.model) {
     // The 3D view turns STL models, so use the axes of the file for them
-    const auto& size = model_->GetSize();
+    const auto& size = file_.model->GetSize();
     return {size[0].to<double>(), size[1].to<double>(), size[2].to<double>()};
   }
   return {mesh_->size[0], mesh_->size[1], mesh_->size[2]};
@@ -470,19 +527,20 @@ void Backend::UpdateShape() {
   const bool has_dimensions =
       std::all_of(dimensions_.begin(), dimensions_.end(),
                   [](double meters) { return meters > 0; });
-  if (model_) {
-    mesh_ = MakeMesh(*model_);
-    shape_ = model_;
+  if (file_.model) {
+    mesh_ = file_.model_mesh;
+    shape_ = file_.model;
   } else if (shape_index_ >= 0 && has_dimensions &&
-             (!NeedsFile() || section_)) {
+             (!NeedsFile() || file_.section)) {
     try {
       const std::vector<units::length::meter_t> dimensions(dimensions_.begin(),
                                                            dimensions_.end());
       const std::shared_ptr<shapes::ExtrudedShape> shape =
-          section_ ? std::make_unique<shapes::ExtrudedShape>(*section_,
-                                                             dimensions.back())
-                   : shapes::CreateShape(shapes::ShapeTypes().at(shape_index_),
-                                         dimensions);
+          file_.section
+              ? std::make_unique<shapes::ExtrudedShape>(*file_.section,
+                                                        dimensions.back())
+              : shapes::CreateShape(shapes::ShapeTypes().at(shape_index_),
+                                    dimensions);
       if (!std::isnormal(shape->GetVolume().to<double>()) ||
           !std::isfinite(shape->GetSurfaceArea().to<double>())) {
         throw std::invalid_argument("The part is too large or too small");

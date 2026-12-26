@@ -14,6 +14,8 @@
 #include <QObject>      // for QObject
 #include <QString>      // for QString
 #include <QStringList>  // for QStringList
+#include <QThreadPool>  // for QThreadPool
+#include <QUrl>         // for QUrl
 #include <QVariant>     // for QVariant
 #include <QVariantList> // for QVariantList
 #include <QVariantMap>  // for QVariantMap
@@ -47,6 +49,7 @@ class Backend : public QObject {
   Q_PROPERTY(QString fileError READ GetFileError NOTIFY fileChanged)
   Q_PROPERTY(double fileUnit READ GetFileUnit NOTIFY fileChanged)
   Q_PROPERTY(bool fileHasUnit READ FileHasUnit NOTIFY fileChanged)
+  Q_PROPERTY(QVariantMap fileInfo READ GetFileInfo NOTIFY fileChanged)
   Q_PROPERTY(QString geometryState READ GetGeometryState NOTIFY geometryChanged)
   Q_PROPERTY(
       QString geometryMessage READ GetGeometryMessage NOTIFY geometryChanged)
@@ -109,31 +112,44 @@ class Backend : public QObject {
    * @brief Name of the selected file without its folder, or empty
    */
   [[nodiscard]] QString GetFileName() const;
-  [[nodiscard]] const QString& GetFilePath() const { return file_; }
+  [[nodiscard]] const QString& GetFilePath() const { return file_path_; }
 
   /**
    * @brief Why the file can't be used, or empty
    */
-  [[nodiscard]] const QString& GetFileError() const { return file_error_; }
+  [[nodiscard]] const QString& GetFileError() const { return file_.error; }
 
   /**
    * @brief Unit of the coordinates in the file, in meters
    */
   [[nodiscard]] double GetFileUnit() const {
-    return stored_file_unit_.value_or(file_unit_);
+    return file_.stored_unit.value_or(file_unit_);
   }
 
   /**
    * @brief True if the file stores its unit, so that it can't be chosen
    */
   [[nodiscard]] bool FileHasUnit() const {
-    return stored_file_unit_.has_value();
+    return file_.stored_unit.has_value();
   }
+
+  /**
+   * @brief Facts about the loaded file, or empty
+   *
+   * "format", "bytes" and the number of "triangles" or "outlines"
+   */
+  [[nodiscard]] const QVariantMap& GetFileInfo() const { return file_.info; }
 
   /**
    * @brief Let the user choose an STL or DXF file
    */
   Q_INVOKABLE void chooseFile();
+
+  /**
+   * @brief Like SetFile, but reads the file in the background. The geometry
+   * state is "loading" until then.
+   */
+  Q_INVOKABLE void openFile(const QUrl& url);
 
   /**
    * @brief Use a file, this also selects the matching shape
@@ -161,8 +177,8 @@ class Backend : public QObject {
   /**
    * @brief State of the geometry, which doesn't depend on the material
    *
-   * "empty" without a shape, "incomplete" if a file or dimensions are missing,
-   * "invalid" if they can't be used, or "ready"
+   * "empty" without a shape, "loading" while a file is read, "incomplete" if a
+   * file or dimensions are missing, "invalid" if they can't be used, or "ready"
    */
   [[nodiscard]] QString GetGeometryState() const;
 
@@ -301,8 +317,32 @@ class Backend : public QObject {
   void wasReset();
 
  private:
+  /**
+   * @brief Everything that comes from an STL or DXF file
+   */
+  struct LoadedFile {
+    std::shared_ptr<const core::shapes::StlShape> model;
+    MeshPointer model_mesh;
+    std::optional<core::shapes::Section> section;
+    std::optional<double> stored_unit;
+    QVariantMap info;
+    QString error;
+  };
+
+  /**
+   * @brief Read a file. This doesn't use the backend, so any thread can do it.
+   */
+  static LoadedFile ReadGeometryFile(const QString& path, bool stl,
+                                     double unit);
+
   void ClearDimensions();
+
+  /**
+   * @brief Remember the path and select the shape for it, without reading it
+   */
+  void SelectFile(const QString& path);
   void LoadFile();
+  void UseFile(LoadedFile file);
   void UpdateShape();
   void Calculate();
 
@@ -326,12 +366,12 @@ class Backend : public QObject {
   int material_index_{-1};
   int grade_index_{-1};
   std::vector<double> dimensions_;
-  QString file_;
-  QString file_error_;
+  QString file_path_;
   double file_unit_{1e-3};
-  std::optional<double> stored_file_unit_;
-  std::shared_ptr<const core::shapes::StlShape> model_;
-  std::optional<core::shapes::Section> section_;
+  LoadedFile file_;
+  bool loading_{false};
+  // ! Tells the file that is wanted from the ones that were replaced meanwhile.
+  int load_id_{0};
   std::shared_ptr<const core::shapes::Shape> shape_;
   QString dimension_error_;
   MeshPointer mesh_;
@@ -342,6 +382,8 @@ class Backend : public QObject {
   double print_infill_{std::numeric_limits<double>::quiet_NaN()};
   double print_shell_{core::interface::PrintSettings{}.shell.to<double>()};
   QVariantMap result_;
+  // ! The last member, because it waits for its threads when it is destroyed.
+  QThreadPool loader_;
 };
 } // namespace hexametric::gui
 #endif // HEXAMETRIC_GUI_BACKEND_H_

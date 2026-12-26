@@ -11,9 +11,11 @@
 #include <gtest/gtest.h> // for TEST, EXPECT_*
 
 #include <QCoreApplication> // for QCoreApplication
+#include <QElapsedTimer>    // for QElapsedTimer
 #include <QFile>            // for QFile
 #include <QSettings>        // for QSettings
 #include <QTemporaryDir>    // for QTemporaryDir
+#include <QUrl>             // for QUrl
 #include <QVector3D>        // for QVector3D
 #include <cmath>            // for std::pow
 #include <limits>           // for std::numeric_limits
@@ -55,8 +57,24 @@ void ExpectEmpty(const Backend& backend) {
   EXPECT_EQ(backend.GetPrice(), 0);
   EXPECT_EQ(backend.GetGeometryState(), "empty");
   EXPECT_EQ(backend.GetNextStep(),
-            "Select a shape or open a supported geometry file to get started.");
+            "Select a shape, or an STL or DXF file, to get started.");
 }
+
+/**
+ * @brief Keeps the tests away from the settings of the user
+ */
+class TemporarySettings {
+ public:
+  explicit TemporarySettings(const char* name) {
+    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope,
+                       folder_.path());
+    QCoreApplication::setOrganizationName("HexaMetricTest");
+    QCoreApplication::setApplicationName(name);
+  }
+
+ private:
+  QTemporaryDir folder_;
+};
 
 TEST(BackendTest, StartsEmpty) {
   Backend backend;
@@ -206,6 +224,7 @@ TEST(BackendTest, ExplainsInvalidDimensions) {
 }
 
 TEST(BackendTest, ReadsFiles) {
+  const TemporarySettings settings("files_test");
   const QTemporaryDir folder;
   const auto write = [&folder](const char* name, const QByteArray& data) {
     QFile file(folder.filePath(name));
@@ -232,6 +251,8 @@ TEST(BackendTest, ReadsFiles) {
   EXPECT_FALSE(backend.GetResult().contains("massPerLength"));
   EXPECT_NEAR(backend.GetSize().at(2).toDouble(), 0.03, 1e-9);
   EXPECT_FALSE(backend.FileHasUnit());
+  EXPECT_EQ(backend.GetFileInfo()["format"], "STL");
+  EXPECT_EQ(backend.GetFileInfo()["triangles"], 4);
   backend.setFileUnit(1e-2);
   EXPECT_NEAR(backend.GetResult()["mass"].toDouble(), 2700e-3 / 2, 1e-9);
 
@@ -257,6 +278,8 @@ TEST(BackendTest, ReadsFiles) {
                         "20\n0\n40\n1\n0\nENDSEC\n0\nEOF\n"));
   EXPECT_TRUE(backend.FileHasUnit());
   EXPECT_NEAR(backend.GetFileUnit(), 0.0254, 1e-12);
+  EXPECT_EQ(backend.GetFileInfo()["format"], "DXF");
+  EXPECT_EQ(backend.GetFileInfo()["outlines"], 1);
   // A file selects its shape
   backend.SetFile(folder.filePath("part ü.stl"));
   EXPECT_EQ(backend.GetShapes().at(backend.GetShapeIndex()), "STL file");
@@ -267,6 +290,7 @@ TEST(BackendTest, ReadsFiles) {
   backend.SetFile(folder.filePath("missing.dxf"));
   EXPECT_EQ(backend.GetGeometryState(), "invalid");
   EXPECT_TRUE(backend.GetFileError().startsWith("Can't open"));
+  EXPECT_TRUE(backend.GetFileInfo().isEmpty());
   EXPECT_TRUE(backend.GetResult().isEmpty());
   EXPECT_FALSE(backend.GetMesh());
   backend.SetFile(write("part.step", "ISO-10303-21;"));
@@ -278,13 +302,60 @@ TEST(BackendTest, ReadsFiles) {
   EXPECT_EQ(backend.GetGeometryState(), "incomplete");
 }
 
-TEST(BackendTest, CalculatesCost) {
-  // Don't touch the settings of the user
+TEST(BackendTest, LoadsFilesInTheBackground) {
+  const TemporarySettings settings("background_test");
+  int argc = 0;
+  const QCoreApplication app(argc, nullptr);
   const QTemporaryDir folder;
-  QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope,
-                     folder.path());
-  QCoreApplication::setOrganizationName("HexaMetricTest");
-  QCoreApplication::setApplicationName("backend_test");
+  const auto path = folder.filePath("circle.dxf");
+  QFile file(path);
+  file.open(QIODevice::WriteOnly);
+  file.write(
+      "0\nSECTION\n2\nENTITIES\n0\nCIRCLE\n10\n0\n20\n0\n40\n10\n0\n"
+      "ENDSEC\n0\nEOF\n");
+  file.close();
+  const auto finish = [](const Backend& backend) {
+    QElapsedTimer timer;
+    timer.start();
+    while (backend.GetGeometryState() == "loading" && timer.elapsed() < 5000) {
+      QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+  };
+
+  Backend backend;
+  backend.openFile(QUrl("https://example.com/part.dxf"));
+  EXPECT_EQ(backend.GetGeometryState(), "empty");
+  backend.openFile(QUrl::fromLocalFile(path));
+  EXPECT_EQ(backend.GetGeometryState(), "loading");
+  EXPECT_EQ(backend.GetNextStep(), "Loading circle.dxf…");
+  EXPECT_FALSE(backend.GetMesh());
+  finish(backend);
+  EXPECT_EQ(backend.GetGeometryState(), "incomplete");
+  EXPECT_EQ(backend.GetNextStep(), "Enter the thickness.");
+
+  // Something else that is selected meanwhile stays selected
+  backend.openFile(QUrl::fromLocalFile(path));
+  backend.SetShapeIndex(0);
+  EXPECT_EQ(backend.GetGeometryState(), "incomplete");
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < 200) {
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  }
+  EXPECT_EQ(backend.GetShapeIndex(), 0);
+  EXPECT_TRUE(backend.GetFileInfo().isEmpty());
+
+  backend.openFile(QUrl::fromLocalFile(folder.filePath("missing.stl")));
+  finish(backend);
+  EXPECT_EQ(backend.GetGeometryState(), "invalid");
+
+  // It is safe to quit while a file is loading
+  Backend closed;
+  closed.openFile(QUrl::fromLocalFile(path));
+}
+
+TEST(BackendTest, CalculatesCost) {
+  const TemporarySettings settings("backend_test");
 
   Backend backend;
   // 1 cm^3 of 18k gold
@@ -326,11 +397,7 @@ TEST(BackendTest, CalculatesCost) {
 }
 
 TEST(BackendTest, KeepsPricesOfRenamedGrades) {
-  const QTemporaryDir folder;
-  QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope,
-                     folder.path());
-  QCoreApplication::setOrganizationName("HexaMetricTest");
-  QCoreApplication::setApplicationName("renamed_test");
+  const TemporarySettings settings("renamed_test");
   // Stored by a version that listed these grades twice
   QSettings().setValue("prices/EUR/Steel/4140", 3);
   QSettings().setValue("prices/EUR/Titanium/6Al-4V", 40);
