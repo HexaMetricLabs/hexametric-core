@@ -3,8 +3,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     cmake ninja-build g++ liblua5.4-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY . .
-RUN cmake --preset release -DCMAKE_INSTALL_PREFIX=/usr && \
-    cmake --build --preset release && \
+RUN cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr && \
+    cmake --build build/release && \
     DESTDIR=/stage cmake --install build/release --component runtime && \
     DESTDIR=/stage cmake --install build/release --component cli
 

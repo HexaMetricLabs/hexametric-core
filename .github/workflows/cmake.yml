@@ -19,14 +19,14 @@ jobs:
           sudo apt-get install -y qtbase5-dev qtdeclarative5-dev qml-module-qtquick2 qml-module-qtquick-window2 qml-module-qtquick-controls2
       - name: Build and test the desktop checkout
         run: |
-          cmake --preset desktop
-          cmake --build --preset desktop --parallel 2
-          ctest --preset desktop
+          cmake -S . -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON -DBUILD_EXAMPLES=ON -DHEXAMETRIC_BUILD_GUI=ON
+          cmake --build build/desktop --parallel 2
+          ctest --test-dir build/desktop --output-on-failure
           build/desktop/executables/hexametric-cli/hexametric-cli
       - name: Build and test release packages
         run: |
-          cmake --preset release -DCMAKE_INSTALL_PREFIX=/usr -DHEXAMETRIC_BUILD_GUI=ON
-          cmake --build --preset release --parallel 2
+          cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DHEXAMETRIC_BUILD_GUI=ON
+          cmake --build build/release --parallel 2
           cpack --config build/release/CPackConfig.cmake -B dist
           sudo apt-get install -y ./dist/*.deb
           hexametric-cli
@@ -37,8 +37,8 @@ jobs:
           grep -F 'Selected shape: Unspecified' build/gui.log
       - name: Build standalone static SDK
         run: |
-          cmake --preset static -DCMAKE_INSTALL_PREFIX=/usr
-          cmake --build --preset static --parallel 2
+          cmake -S . -B build/static -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DHEXAMETRIC_BUILD_CLI=OFF -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build/static --parallel 2
           DESTDIR="$PWD/build/sdk" cmake --install build/static
           cmake -S tests/consumer -B build/static-consumer -Dhexametric-core_DIR="$PWD/build/sdk/usr/share/cmake/hexametric-core"
           cmake --build build/static-consumer

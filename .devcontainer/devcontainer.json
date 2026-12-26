@@ -1,0 +1,65 @@
+{
+  "name": "HexaMetric Dev Container",
+  "build": {
+    "context": "..",
+    "dockerfile": "Dockerfile.devcontainer",
+    "args": {
+      "USER_UID": "${localEnv:UID:1000}",
+      "USER_GID": "${localEnv:GID:1000}",
+      "USERNAME": "${localEnv:USER:devuser}"
+    }
+  },
+  "workspaceFolder": "/home/${localEnv:USER:devuser}/${localWorkspaceFolderBasename}",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/home/${localEnv:USER:devuser}/${localWorkspaceFolderBasename},type=bind",
+  "containerEnv": {
+    "SHELL": "/bin/bash",
+    "DISPLAY": "${localEnv:DISPLAY}",
+    "VCPKG_DEFAULT_BINARY_CACHE": "/home/${localEnv:USER:devuser}/.cache/vcpkg/archives"
+  },
+  "remoteUser": "${localEnv:USER:devuser}",
+  "postCreateCommand": "mkdir -p ~/.cache/vcpkg/archives",
+  "initializeCommand": [
+    "mkdir",
+    "-p",
+    "-m",
+    "700",
+    "--",
+    "${localEnv:HOME}/.claude",
+    "${localEnv:HOME}/.codex",
+    "${localEnv:HOME}/.copilot",
+    "${localEnv:HOME}/.vscode-server",
+    "${localEnv:HOME}/.cache/vcpkg"
+  ],
+  "mounts": [
+    "source=${localEnv:HOME}/.claude,target=/home/${localEnv:USER:devuser}/.claude,type=bind",
+    "source=${localEnv:HOME}/.codex,target=/home/${localEnv:USER:devuser}/.codex,type=bind",
+    "source=${localEnv:HOME}/.copilot,target=/home/${localEnv:USER:devuser}/.copilot,type=bind",
+    "source=${localEnv:HOME}/.vscode-server,target=/home/${localEnv:USER:devuser}/.vscode-server,type=bind",
+    "source=${localEnv:HOME}/.cache/vcpkg,target=/home/${localEnv:USER:devuser}/.cache/vcpkg,type=bind",
+    "source=${localEnv:HOME}/.ssh,target=/home/${localEnv:USER:devuser}/.ssh,type=bind",
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind"
+  ],
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "davidanson.vscode-markdownlint",
+        "matepek.vscode-catch2-test-adapter",
+        "ibm.output-colorizer",
+        "ms-azuretools.vscode-containers",
+        "ms-python.python",
+        "ms-vscode.cpptools-extension-pack",
+        "shardulm94.trailing-spaces",
+        "streetsidesoftware.code-spell-checker",
+        "cschlosser.doxdocgen",
+        "xaver.clang-format",
+        "openai.chatgpt",
+        "github.vscode-github-actions",
+        "theqtcompany.qt-qml"
+      ]
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  }
+}
