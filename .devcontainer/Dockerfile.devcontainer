@@ -72,10 +72,9 @@ RUN apt-get install -y --no-install-recommends \
   xterm \
   zstd
 
-# Qt for the GUI, plus system Lua and GoogleTest for builds without vcpkg (Debian packages, CI commands)
+# Qt for the GUI, plus system GoogleTest for builds without vcpkg (Debian packages, CI commands)
 RUN apt-get install -y --no-install-recommends \
   libgtest-dev \
-  liblua5.4-dev \
   qml-module-qtquick-controls2 \
   qml-module-qtquick-window2 \
   qml-module-qtquick2 \

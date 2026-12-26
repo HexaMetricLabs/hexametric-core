@@ -2,29 +2,9 @@
  * @file backend_test.cc
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Tests for the GUI backend.
- * @version 0.1
- * @date 2023-05-20
  *
  * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
- * @license This project is released under the  MIT license (MIT).
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
+ * @license This project is released under the MIT license, see LICENSE.
  */
 #include "hexametric/hexametric-gui/backend.h" // for Backend
 
@@ -35,78 +15,72 @@
 namespace hexametric_test::gui_test {
 using hexametric::gui::Backend;
 
-TEST(BackendTest, CalculatesDefaultPart) {
+void Select(Backend& backend, const char* shape, const char* material,
+            const char* grade) {
+  backend.SetShapeIndex(backend.GetShapes().indexOf(shape));
+  backend.SetMaterialIndex(backend.GetMaterials().indexOf(material));
+  backend.SetGradeIndex(backend.GetGrades().indexOf(grade));
+}
+
+TEST(BackendTest, CalculatesPart) {
   Backend backend;
-  backend.SetGradeIndex(backend.GetGrades().indexOf("194 Iron"));
+  Select(backend, "Square bar", "Aluminium", "6061");
+  backend.setDimension(0, 0.1);
+  backend.setDimension(1, 2);
   const auto result = backend.GetResult();
-  EXPECT_NEAR(result["volume"].toDouble(), 0.00628319, 1e-8);
-  EXPECT_NEAR(result["surfaceArea"].toDouble(), 0.18849556, 1e-8);
-  EXPECT_NEAR(result["mass"].toDouble(),
-              result["volume"].toDouble() * result["density"].toDouble(), 1e-9);
-  EXPECT_GT(result["mass"].toDouble(), 0);
+  EXPECT_FALSE(result.contains("error"));
+  EXPECT_NEAR(result["mass"].toDouble(), 54, 1e-9);
+  EXPECT_NEAR(result["massPerLength"].toDouble(), 27, 1e-9);
+  EXPECT_NEAR(result["volume"].toDouble(), 0.02, 1e-12);
+  EXPECT_NEAR(result["surfaceArea"].toDouble(), 0.82, 1e-12);
+  EXPECT_EQ(result["outline"].toList().size(), 1);
+  EXPECT_EQ(result["outline"].toList().at(0).toList().size(), 4);
 }
 
-TEST(BackendTest, UpdatesWhenDimensionsChange) {
+TEST(BackendTest, EveryShapeAndGradeWorks) {
   Backend backend;
-  const auto mass = backend.GetResult()["mass"].toDouble();
-  backend.SetRadius(backend.GetRadius() * 2);
-  EXPECT_NEAR(backend.GetResult()["mass"].toDouble(), mass * 4, 1e-9);
-  backend.SetLength(backend.GetLength() / 2);
-  EXPECT_NEAR(backend.GetResult()["mass"].toDouble(), mass * 2, 1e-9);
-}
-
-TEST(BackendTest, RejectsInvalidDimensions) {
-  Backend backend;
-  for (const double value :
-       {0.0, -1.0, std::numeric_limits<double>::quiet_NaN(),
-        std::numeric_limits<double>::infinity()}) {
-    backend.SetRadius(value);
-    EXPECT_FALSE(backend.GetResult()["dimensionsValid"].toBool());
-    EXPECT_FALSE(backend.GetResult().contains("mass"));
+  for (int shape = 0; shape < backend.GetShapes().size(); ++shape) {
+    backend.SetShapeIndex(shape);
+    EXPECT_FALSE(backend.GetResult().contains("error"));
+    EXPECT_EQ(backend.GetDimensions().last().toMap()["name"], "Length");
   }
-  backend.SetRadius(0.1);
-  EXPECT_TRUE(backend.GetResult().contains("mass"));
-}
-
-TEST(BackendTest, EveryGradeHasRealDataOrNoMass) {
-  Backend backend;
   int grades = 0;
   for (int family = 0; family < backend.GetMaterials().size(); ++family) {
     backend.SetMaterialIndex(family);
     EXPECT_EQ(backend.GetGradeIndex(), 0);
     for (int grade = 0; grade < backend.GetGrades().size(); ++grade) {
       backend.SetGradeIndex(grade);
-      const auto result = backend.GetResult();
-      EXPECT_EQ(result.contains("mass"), result["materialValid"].toBool());
+      EXPECT_GT(backend.GetResult()["mass"].toDouble(), 0);
       ++grades;
     }
   }
-  EXPECT_EQ(grades, 37);
+  EXPECT_EQ(grades, 95);
 }
 
-TEST(BackendTest, MakesReadableLabels) {
+TEST(BackendTest, ExplainsInvalidDimensions) {
   Backend backend;
-  EXPECT_EQ(backend.GetMaterials().at(0), "Alloy Coppers");
-  EXPECT_TRUE(backend.GetGrades().contains("194 Iron"));
-  EXPECT_TRUE(backend.GetGrades().contains("715 Nickel Silver"));
-  EXPECT_TRUE(backend.GetGrades().contains("Moldmax BeCu"));
+  Select(backend, "Pipe", "Steel", "A36");
+  backend.setDimension(1, 1);
+  EXPECT_EQ(backend.GetResult()["error"],
+            "Wall must be less than half the outer diameter");
+  EXPECT_FALSE(backend.GetResult().contains("mass"));
+  backend.setDimension(1, std::numeric_limits<double>::quiet_NaN());
+  EXPECT_EQ(backend.GetResult()["error"], "Wall must be above 0");
+  backend.setDimension(1, 0.003);
+  EXPECT_TRUE(backend.GetResult().contains("mass"));
 }
 
-TEST(BackendTest, IgnoresOutOfRangeSelection) {
+TEST(BackendTest, IgnoresOutOfRangeValues) {
   Backend backend;
-  backend.SetMaterialIndex(-1);
-  backend.SetMaterialIndex(99);
-  backend.SetGradeIndex(-1);
-  backend.SetGradeIndex(99);
+  for (const int index : {-1, 999}) {
+    backend.SetShapeIndex(index);
+    backend.SetMaterialIndex(index);
+    backend.SetGradeIndex(index);
+    backend.setDimension(index, 5);
+  }
+  EXPECT_EQ(backend.GetShapeIndex(), 0);
   EXPECT_EQ(backend.GetMaterialIndex(), 0);
   EXPECT_EQ(backend.GetGradeIndex(), 0);
+  EXPECT_FALSE(backend.GetResult().contains("error"));
 }
 } // namespace hexametric_test::gui_test
-
-/**
- * @brief Main function to run these tests
- */
-int main(int argc, char** argv) {
-  ::testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
-}

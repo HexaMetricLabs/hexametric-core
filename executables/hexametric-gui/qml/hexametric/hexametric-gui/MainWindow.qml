@@ -57,10 +57,12 @@ ApplicationWindow {
   }
 
   function summary() {
-    return "Shape: " + shapeBox.currentText
-      + "\nRadius: " + lengthText(backend.radius)
-      + "\nLength: " + lengthText(backend.length)
-      + "\nMaterial: " + materialBox.currentText + ", " + gradeBox.currentText
+    var text = "Shape: " + shapeBox.currentText
+    for (var i = 0; i < dimensionFields.count; ++i) {
+      var field = dimensionFields.itemAt(i)
+      text += "\n" + field.label + ": " + lengthText(field.meters)
+    }
+    return text + "\nMaterial: " + materialBox.currentText + ", " + gradeBox.currentText
       + "\nMass: " + massText
       + "\nVolume: " + volumeText
       + "\nSurface area: " + areaText
@@ -161,26 +163,34 @@ ApplicationWindow {
         height: 32
         model: backend.shapes
         Accessible.name: "Shape"
+        onActivated: backend.shapeIndex = index
       }
 
       Item { width: 1; height: 8 }
 
       SectionLabel { text: "Dimensions" }
 
-      DimensionField {
-        label: "Radius"
-        unit: root.unit.name
-        metersPerUnit: root.unit.meters
-        meters: backend.radius
-        onEdited: backend.radius = meters
+      Repeater {
+        id: dimensionFields
+        model: backend.dimensions
+
+        DimensionField {
+          label: modelData.name
+          unit: root.unit.name
+          metersPerUnit: root.unit.meters
+          meters: modelData.meters
+          onEdited: backend.setDimension(index, meters)
+        }
       }
 
-      DimensionField {
-        label: "Length"
-        unit: root.unit.name
-        metersPerUnit: root.unit.meters
-        meters: backend.length
-        onEdited: backend.length = meters
+      Label {
+        width: parent.width
+        // Fields already show their own message if a value isn't above 0
+        visible: root.result.error !== undefined && !root.result.error.endsWith("above 0")
+        text: root.result.error || ""
+        color: "#FF9B8A"
+        font.pixelSize: 12
+        wrapMode: Text.WordWrap
       }
 
       Item { width: 1; height: 8 }
@@ -210,16 +220,14 @@ ApplicationWindow {
   }
 
   // Drawing
-  CylinderView {
+  PartView {
     anchors.left: inputs.right
     anchors.right: results.left
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     anchors.margins: 12
-    radius: backend.radius
-    length: backend.length
-    radiusText: root.lengthText(backend.radius)
-    lengthText: root.lengthText(backend.length)
+    outline: root.result.outline || []
+    length: root.result.length || 0
   }
 
   // Results
@@ -249,16 +257,48 @@ ApplicationWindow {
         minimumPixelSize: 18
       }
 
-      Label {
-        width: parent.width
-        visible: !root.result.materialValid
-        text: "HexaMetric has no real data for this grade yet, so the mass can't be calculated."
-        color: "#FFC46B"
-        wrapMode: Text.WordWrap
-      }
-
       ResultRow { label: "Volume"; value: root.volumeText }
       ResultRow { label: "Surface area"; value: root.areaText }
+      ResultRow {
+        label: "Mass per meter"
+        value: root.format(root.result.massPerLength, "kg/m")
+      }
+
+      Item { width: 1; height: 12 }
+
+      SectionLabel { text: "Length for a mass" }
+
+      Item {
+        width: parent.width
+        height: 32
+
+        TextField {
+          id: targetMass
+          width: 110
+          height: 32
+          horizontalAlignment: TextInput.AlignRight
+          verticalAlignment: TextInput.AlignVCenter
+          selectByMouse: true
+          Accessible.name: "Target mass in kg"
+        }
+
+        Label {
+          anchors.left: targetMass.right
+          anchors.leftMargin: 8
+          anchors.verticalCenter: parent.verticalCenter
+          text: "kg"
+          color: "#A9B4C0"
+        }
+
+        Label {
+          readonly property real mass: targetMass.text.trim() === "" ? NaN : Number(targetMass.text)
+
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          text: isFinite(mass) && mass > 0 && root.result.massPerLength !== undefined
+                ? root.lengthText(mass / root.result.massPerLength) : "–"
+        }
+      }
 
       Item { width: 1; height: 12 }
 
@@ -269,9 +309,9 @@ ApplicationWindow {
         value: root.plain(root.result.density, "kg/m³")
       }
       ResultRow {
-        label: "Melting point"
+        label: "Melting starts at"
         value: root.plain(root.result.meltingPoint === undefined
-                          ? undefined : root.result.meltingPoint - 273.15, "°C")
+                          ? undefined : Math.round(root.result.meltingPoint - 273.15), "°C")
       }
       ResultRow {
         label: "Poisson's ratio"
@@ -284,6 +324,16 @@ ApplicationWindow {
       ResultRow {
         label: "Thermal conductivity"
         value: root.plain(root.result.thermalConductivity, "W/(m·K)")
+      }
+
+      Label {
+        width: parent.width
+        text: "Typical values. <a href=\"" + root.result.source.split(" ")[0] + "\">Source</a>"
+        textFormat: Text.StyledText
+        color: "#A9B4C0"
+        linkColor: "#7FB2E5"
+        font.pixelSize: 12
+        onLinkActivated: Qt.openUrlExternally(link)
       }
     }
   }

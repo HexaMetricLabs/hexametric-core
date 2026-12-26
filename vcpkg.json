@@ -2,9 +2,8 @@
   "name": "hexametric",
   "version": "0.2.0",
   "builtin-baseline": "a06f181f28277b10436c3d239af078d6d0c1bc32",
-  "dependencies": ["lua"],
+  "dependencies": [],
   "overrides": [
-    {"name": "lua", "version": "5.4.4", "port-version": 7},
     {"name": "gtest", "version": "1.13.0"}
   ],
   "features": {

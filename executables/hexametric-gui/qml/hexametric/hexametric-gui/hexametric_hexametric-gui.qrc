@@ -2,7 +2,7 @@
     <qresource prefix="/hexametric/hexametric-gui">
         <file>main.qml</file>
         <file>MainWindow.qml</file>
-        <file>CylinderView.qml</file>
+        <file>PartView.qml</file>
         <file>DimensionField.qml</file>
         <file>ResultRow.qml</file>
         <file>SectionLabel.qml</file>

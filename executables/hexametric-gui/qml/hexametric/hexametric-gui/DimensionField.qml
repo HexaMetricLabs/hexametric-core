@@ -11,6 +11,7 @@ Item {
   property string unit
   property real metersPerUnit: 1
   property real meters
+  property string hint: "Enter a number above 0, e.g. 12.5"
   readonly property bool valid: isFinite(meters) && meters > 0
 
   signal edited(real meters)
@@ -37,7 +38,7 @@ Item {
     id: field
     anchors.right: unitLabel.left
     anchors.rightMargin: 8
-    width: 130
+    width: 108
     height: 32
     verticalAlignment: TextInput.AlignVCenter
     horizontalAlignment: TextInput.AlignRight
@@ -46,7 +47,8 @@ Item {
 
     onTextEdited: {
       var number = text.trim() === "" ? NaN : Number(text)
-      root.edited(number * root.metersPerUnit)
+      root.meters = number * root.metersPerUnit
+      root.edited(root.meters)
     }
   }
 
@@ -65,7 +67,7 @@ Item {
     anchors.topMargin: 4
     anchors.right: parent.right
     visible: !root.valid
-    text: "Enter a number above 0, e.g. 12.5"
+    text: root.hint
     color: "#FF9B8A"
     font.pixelSize: 12
   }

@@ -2,7 +2,7 @@
 
 Run `cmake --preset NAME` followed by `cmake --build --preset NAME` from the repository root.
 
-The presets are meant for the [dev container](../.devcontainer), where vcpkg lives in `/opt/vcpkg` and supplies Lua and GoogleTest. Qt comes from the system.
+The presets are meant for the [dev container](../.devcontainer), where vcpkg lives in `/opt/vcpkg` and supplies GoogleTest. Qt comes from the system.
 
 | Preset | Output |
 |---|---|
@@ -16,7 +16,7 @@ The presets are meant for the [dev container](../.devcontainer), where vcpkg liv
 
 To install the static libraries, headers and CMake package files, run `cmake --install build/HostStatic` or `cmake --install build/WindowsStatic`. The files go to `install/` inside that build folder.
 
-CI doesn't use presets. It passes plain CMake options and builds against the distribution's Lua instead of vcpkg.
+CI doesn't use presets. It passes plain CMake options and uses the distribution's GoogleTest instead of vcpkg.
 
 Run `ctest --preset UnitTestHostDebug` after building that preset. Tests run on Linux only. The Windows builds don't include the GUI yet, because Qt isn't available for the cross compiler. Set `HEXAMETRIC_BUILD_CLI`, `HEXAMETRIC_BUILD_GUI`, `BUILD_SHARED_LIBS`, `BUILD_EXAMPLES`, `BUILD_DOCS` and `BUILD_TESTS` at configure time to select individual targets.
 
@@ -28,7 +28,7 @@ cmake --build --preset HostRelease
 cpack --config build/HostRelease/CPackConfig.cmake -B build/packages
 ```
 
-This creates one package, `hexametric`, with the CLI, the GUI, the material files and a menu entry with an icon. The HexaMetric libraries and Lua are linked into the applications. Qt comes from the distribution.
+This creates one package, `hexametric`, with the CLI, the GUI and a menu entry with an icon. The HexaMetric libraries are linked into the applications. Qt comes from the distribution.
 
 `HostRelease` is configured for `/usr`, so use the package to install it instead of `cmake --install`.
 
@@ -45,4 +45,4 @@ cmake --build build/consumer
 ctest --test-dir build/consumer --output-on-failure
 ```
 
-An application can use `find_package(hexametric-core CONFIG REQUIRED)` and `target_link_libraries(my_app PRIVATE hexametric::hexametric-core)`. Lua development files must be available to its toolchain.
+An application can use `find_package(hexametric-core CONFIG REQUIRED)` and `target_link_libraries(my_app PRIVATE hexametric::hexametric-core)`.

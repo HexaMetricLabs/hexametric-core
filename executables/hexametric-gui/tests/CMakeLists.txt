@@ -13,6 +13,7 @@ target_include_directories(backend_test PRIVATE ../include)
 target_link_libraries(backend_test
   PRIVATE
     GTest::gtest
+    GTest::gtest_main
     hexametric::hexametric-core
     Qt5::Core
     Qt5::Gui

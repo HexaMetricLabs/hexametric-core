@@ -1,6 +1,27 @@
 # HexaMetric
 
-HexaMetric calculates physical properties from a part's geometry and material. The C++ library, command-line application and Qt Quick desktop application share one CMake build. Other applications can use the installed `hexametric::hexametric-core` target.
+HexaMetric calculates the mass and other properties of a part from its geometry and material. The C++ library, command-line application and Qt Quick desktop application share one CMake build. Other applications can use the installed `hexametric::hexametric-core` target.
+
+## Command line
+
+```sh
+hexametric-cli --shape pipe --outer-diameter 50 --wall 3 --length 1000 --material aluminium --grade 6061
+hexametric-cli --list
+```
+
+`--list` shows all shapes, their dimensions and all materials. Use `--target-mass` instead of `--length` to get the length for a mass in kg.
+
+## Library
+
+```cpp
+const auto shape = shapes::CreateShape("Pipe", {50_mm, 3_mm, 1000_mm});
+const auto& material = materials::FindMaterial("Aluminium", "6061");
+const auto mass = interface::Object(*shape, material).GetMass();
+```
+
+See [the full example](examples/example_1.cc).
+
+Material values are typical values, and each one names its source in [material.cc](libraries/hexametric-core/src/materials/material.cc). Check them before you rely on a result. To add a material, add a row there. To add a shape, add an entry in [shape_types.cc](libraries/hexametric-core/src/shapes/shape_types.cc). The CLI and the GUI pick both up.
 
 ## Dev container
 
@@ -22,11 +43,10 @@ sudo tools/installers/essentials.sh
 cmake -S . -B build/dev -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTS=ON
 cmake --build build/dev
 ctest --test-dir build/dev --output-on-failure
-build/dev/executables/hexametric-cli/hexametric-cli
+build/dev/executables/hexametric-cli/hexametric-cli --help
 ```
 
 For the desktop application, install Qt as described in [Setup](docs/SETUP.md) and add `-DHEXAMETRIC_BUILD_GUI=ON`.
 
 - [Presets, packaging and external consumers](docs/BUILD.md)
-- [Runtime data and environment](docs/ENVIRONMENT.md)
 - [Tests](docs/TESTS.md)

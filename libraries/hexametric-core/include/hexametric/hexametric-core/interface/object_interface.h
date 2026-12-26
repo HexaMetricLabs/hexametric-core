@@ -1,190 +1,52 @@
 /**
  * @file object_interface.h
  * @author Mergim Halimi (m.halimi123@gmail.com)
- * @brief This file contains the definition for the Object class.
- * The Object class holds all the properties for an object.
- * @version 0.2
- * @date 2023-04-13
+ * @brief A shape made of a material.
  *
  * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
- * @license This project is released under the  MIT license (MIT).
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
+ * @license This project is released under the MIT license, see LICENSE.
  */
-#ifndef HEXAMETRIC_CORE_LIBRARIES_HEXAMETRIC_CORE_INTERFACE_OBJECT_INTERFACE_H_
-#define HEXAMETRIC_CORE_LIBRARIES_HEXAMETRIC_CORE_INTERFACE_OBJECT_INTERFACE_H_
-#include <memory>    // for std::make_unique
-#include <stdexcept> // for std::runtime_error
+#ifndef HEXAMETRIC_CORE_INTERFACE_OBJECT_INTERFACE_H_
+#define HEXAMETRIC_CORE_INTERFACE_OBJECT_INTERFACE_H_
+#include <optional> // for std::optional
 
-#include "hexametric/hexametric-base/macro_logger.h" // for LOG_*
-#include "hexametric/third_party/units/units.h"          // for units::*
+#include "hexametric/hexametric-core/materials/material.h" // for Material
+#include "hexametric/hexametric-core/shapes/shape.h"       // for Shape
+#include "hexametric/third_party/units/units.h"            // for units::*
 
-// NOLINTNEXTLINE(google-global-names-in-headers,google-build-using-namespace)
-using namespace units::literals;
-
-/**
- * @brief HexaMetric Core Interface namespace
- */
 namespace hexametric::core::interface {
+using kilograms_per_meter_t =
+    units::unit_t<units::compound_unit<units::mass::kilograms,
+                                       units::inverse<units::length::meters>>>;
+
 /**
- * @brief  Class Object, that holds all the nessesary information from Material
- * and Shape classes
- *
- * @tparam TShape Shape class object
- * @tparam TMaterial Material class object
+ * @brief A shape made of a material
  */
-template <typename TShape, typename TMaterial>
 class Object {
  public:
-  /**
-   * @brief Struct with object specific properties
-   */
-  using ObjectProperties = struct ObjectProperties {
-    units::mass::kilogram_t mass;
+  Object(const shapes::Shape& shape, const materials::Material& material);
 
-    /**
-     * @brief Construct a new Properties object with all parameters initialized
-     */
-    ObjectProperties() : mass{0_kg} {}
-
-    /**
-     * @brief Construct a new Properties object through initializer list
-     */
-    explicit ObjectProperties(units::mass::kilogram_t mass) : mass{mass} {}
-  };
+  [[nodiscard]] units::mass::kilogram_t GetMass() const { return mass_; }
 
   /**
-   * @brief Construct a new Object object
+   * @brief Mass per length, for shapes with a constant cross-section
    */
-  Object() = delete;
-
-  /**
-   * @brief Construct a new Object object
-   *
-   * @param shape Constructed shape object
-   * @param material Constructed material object
-   */
-  explicit Object(const std::unique_ptr<TShape>& shape,
-                  const std::unique_ptr<TMaterial>& material);
-
-  constexpr bool SetProperties(const std::unique_ptr<TShape>& shape,
-                               const std::unique_ptr<TMaterial>& material);
-
-  /**
-   * @brief Get the mass object
-   *
-   * @return kilogram_t  The calculated mass for specific object and shape
-   */
-  [[nodiscard]] constexpr units::mass::kilogram_t GetMass() const;
-
-  /**
-   * @brief Destroy the Object object
-   */
-  ~Object() = default;
-
-  /**
-   * @brief Delete copy constructor
-   */
-  Object(const Object&) = delete;
-
-  /**
-   * @brief Set move constructor to default
-   */
-  Object(Object&&) = default;
-
-  /**
-   * @brief Delete assignment operator
-   */
-  Object& operator=(const Object&) = delete;
-
-  /**
-   * @brief Allow move assignment operator
-   */
-  Object& operator=(Object&&) = default;
-
-  /**
-   * @brief Function to return "this" derived object
-   *
-   * @return const TShapeType&
-   */
-  const Object& ThisObjectType() const {
-    return *static_cast<const Object*>(this);
+  [[nodiscard]] std::optional<kilograms_per_meter_t> GetMassPerLength() const {
+    return mass_per_length_;
   }
 
   /**
-   * @brief Shift operator overload for class Object, this will print all the
-   * calculated properties
+   * @brief The length this shape needs to reach a mass, for shapes with a
+   * constant cross-section
+   *
+   * @throws std::invalid_argument if the mass isn't above 0
    */
-  template <typename UShape, typename UMaterial>
-  friend std::ostream& operator<<(std::ostream& os,
-                                  const Object<UShape, UMaterial>& obj);
+  [[nodiscard]] std::optional<units::length::meter_t> GetLengthForMass(
+      units::mass::kilogram_t mass) const;
 
  private:
-  /**
-   * @brief Properties struct to hold the calculated object properties
-   */
-  std::unique_ptr<ObjectProperties> object_properties_;
-};
-
-template <typename TShape, typename TMaterial>
-Object<TShape, TMaterial>::Object(const std::unique_ptr<TShape>& shape,
-                                  const std::unique_ptr<TMaterial>& material)
-    : object_properties_(std::make_unique<ObjectProperties>()) {
-  if (object_properties_ == nullptr) {
-    throw std::runtime_error{"Object<T, U> failed to initialize..."};
-  }
-
-  if (const auto success = SetProperties(shape, material); !success) {
-    LOG_ERROR("Construction of the object failed. %s", __PRETTY_FUNCTION__);
-    throw std::runtime_error{"Object<T, U> failed to initialize..."};
-  }
-};
-
-template <typename TShape, typename TMaterial>
-constexpr bool Object<TShape, TMaterial>::SetProperties(
-    const std::unique_ptr<TShape>& shape,
-    const std::unique_ptr<TMaterial>& material) {
-  if (shape == nullptr || material == nullptr) {
-    LOG_ERROR("Could not set the properties for object.");
-    return false;
-  }
-
-  object_properties_->mass =
-      shape->GetVolume() * material->GetSpecificDensity();
-
-  return true;
-}
-
-template <typename TShape, typename TMaterial>
-[[nodiscard]] constexpr units::mass::kilogram_t
-Object<TShape, TMaterial>::GetMass() const {
-  return object_properties_->mass;
-};
-
-template <typename TShape, typename TMaterial>
-std::ostream& operator<<(std::ostream& os,
-                         const Object<TShape, TMaterial>& obj) {
-  os << "Object properties: ";
-  os << "\n  - Mass: ";
-  os << units::mass::to_string(obj.GetMass());
-  os << "\n";
-  return os;
+  units::mass::kilogram_t mass_;
+  std::optional<kilograms_per_meter_t> mass_per_length_;
 };
 } // namespace hexametric::core::interface
-#endif // HEXAMETRIC_CORE_LIBRARIES_HEXAMETRIC_CORE_INTERFACE_OBJECT_INTERFACE_H_
+#endif // HEXAMETRIC_CORE_INTERFACE_OBJECT_INTERFACE_H_
