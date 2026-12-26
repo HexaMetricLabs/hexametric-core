@@ -525,6 +525,22 @@ TEST(MeshTest, MatchesEveryShape) {
   }
 }
 
+TEST(MeshTest, ShowsRoundFacesInTheWireframe) {
+  Backend backend;
+  const auto select = [&backend](const char* shape) {
+    backend.SetShapeIndex(backend.GetShapes().indexOf(shape));
+    EnterExamples(backend);
+    return backend.GetMesh();
+  };
+  // The edges of a bar are complete, but a cylinder has none along its length
+  const auto bar = select("Square bar");
+  EXPECT_EQ(bar->wireframe, bar->edges);
+  const auto cylinder = select("Cylinder");
+  const auto lines = (cylinder->wireframe.size() - cylinder->edges.size()) / 12;
+  EXPECT_GE(lines, 12);
+  EXPECT_LE(lines, 24);
+}
+
 TEST(BackendTest, IgnoresOutOfRangeValues) {
   Backend backend;
   for (const int index : {-1, 999}) {

@@ -24,6 +24,8 @@ struct Mesh {
   std::vector<float> triangles;
   // ! Position and normal for both ends of each visible edge.
   std::vector<float> edges;
+  // ! Like edges, plus lines that show the form of round faces.
+  std::vector<float> wireframe;
   // ! Real size along x, y and z in meters.
   std::array<double, 3> size{};
   // ! Directions of the x, y and z axis of the part.
