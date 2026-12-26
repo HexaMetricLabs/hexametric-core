@@ -12,7 +12,9 @@
 #include <QFileDialog>     // for QFileDialog
 #include <QFileInfo>       // for QFileInfo
 #include <QGuiApplication> // for QGuiApplication
+#include <QSaveFile>       // for QSaveFile
 #include <QSettings>       // for QSettings
+#include <QStandardPaths>  // for QStandardPaths
 #include <algorithm>       // for std::any_of
 #include <cmath>           // for std::isfinite
 #include <exception>       // for std::exception
@@ -421,6 +423,46 @@ void Backend::setPrintShell(double meters) {
 
 void Backend::copyToClipboard(const QString& text) const {
   QGuiApplication::clipboard()->setText(text);
+}
+
+QVariantMap Backend::exportResults(const QString& text,
+                                   const QString& csv) const {
+  const auto documents =
+      QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+  const auto folder = QSettings().value("folder", documents).toString();
+  const auto name = QFileInfo(file_path_).completeBaseName();
+  const QString csv_filter = "CSV table (*.csv)";
+  QString filter;
+  auto path = QFileDialog::getSaveFileName(
+      nullptr, "Export the results",
+      folder + "/" + (name.isEmpty() ? "results" : name + " results") + ".txt",
+      "Text (*.txt);;" + csv_filter, &filter);
+  if (path.isEmpty()) {
+    return {};
+  }
+  // Some file dialogs keep the suffix of the other type
+  const bool use_csv =
+      filter == csv_filter || path.endsWith(".csv", Qt::CaseInsensitive);
+  if (use_csv && !path.endsWith(".csv", Qt::CaseInsensitive)) {
+    if (path.endsWith(".txt", Qt::CaseInsensitive)) {
+      path.chop(4);
+    }
+    path += ".csv";
+    // The dialog only asked about the other name
+    if (QFileInfo::exists(path)) {
+      return {{"error", true},
+              {"message", QFileInfo(path).fileName() + " already exists"}};
+    }
+  }
+  QSaveFile file(path);
+  // Spreadsheets need the byte order mark to read units such as cm³
+  if (!file.open(QIODevice::WriteOnly) ||
+      file.write(use_csv ? "\xEF\xBB\xBF" + csv.toUtf8() : text.toUtf8()) < 0 ||
+      !file.commit()) {
+    return {{"error", true},
+            {"message", "Can't save the results: " + file.errorString()}};
+  }
+  return {{"error", false}, {"message", "Saved " + QFileInfo(path).fileName()}};
 }
 
 QVariant Backend::uiSetting(const QString& name,

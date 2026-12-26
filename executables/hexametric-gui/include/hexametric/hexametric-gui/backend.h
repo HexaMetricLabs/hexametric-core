@@ -305,6 +305,15 @@ class Backend : public QObject {
    */
   Q_INVOKABLE void copyToClipboard(const QString& text) const;
 
+  /**
+   * @brief Let the user save the results as a text or CSV file
+   *
+   * @return A "message" for the user and if there was an "error", or empty if
+   * the user canceled
+   */
+  Q_INVOKABLE QVariantMap exportResults(const QString& text,
+                                        const QString& csv) const;
+
  signals:
   void shapeChanged();
   void fileChanged();
