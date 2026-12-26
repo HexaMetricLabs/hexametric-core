@@ -62,7 +62,7 @@
       "cacheVariables": {
         "VCPKG_TARGET_TRIPLET": "x64-mingw-static",
         "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/x86_64-w64-mingw32.cmake",
-        "HEXAMETRIC_BUILD_GUI": "OFF"
+        "HEXAMETRIC_BUILD_GUI": "ON"
       }
     },
     {
@@ -117,7 +117,7 @@
     },
     {
       "name": "WindowsDebug",
-      "description": "Cross-compile for Windows x64 with MinGW-w64 using global vcpkg (Debug), CLI",
+      "description": "Cross-compile for Windows x64 with MinGW-w64 using global vcpkg (Debug), CLI and GUI",
       "inherits": [
         "Windows",
         "Unoptimized"
@@ -130,7 +130,7 @@
     },
     {
       "name": "WindowsRelease",
-      "description": "Cross-compile for Windows x64 with MinGW-w64 using global vcpkg (Release), CLI",
+      "description": "Cross-compile for Windows x64 with MinGW-w64 using global vcpkg (Release), CLI and GUI",
       "inherits": [
         "Windows"
       ],
