@@ -254,6 +254,9 @@ Backend::LoadedFile Backend::ReadGeometryFile(const QString& path, bool stl,
   } catch (const std::exception& error) {
     file = {};
     file.error = QString::fromUtf8(error.what());
+    if (!file.error.endsWith('.')) {
+      file.error += '.';
+    }
   }
   return file;
 }

@@ -164,6 +164,7 @@ Hx.Dialog {
 
       Text {
         anchors.verticalCenter: parent.verticalCenter
+        visible: grades.count > 0
         text: Format.count(grades.count, "grade")
         color: Hx.Theme.textMuted
         font.pixelSize: Hx.Theme.fontSmall

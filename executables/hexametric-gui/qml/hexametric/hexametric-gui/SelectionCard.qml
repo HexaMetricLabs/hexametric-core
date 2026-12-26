@@ -13,7 +13,8 @@ Rectangle {
   property alias action: button.text
   property alias actionToolTip: button.toolTip
   property alias actionShortcut: button.shortcut
-  property string toolTip
+  // Without one, text that is cut is shown in full
+  property string toolTip: titleLabel.truncated || detailLabel.truncated ? title + "\n" + detail : ""
   property bool error: false
   default property alias picture: pictureFrame.data
 

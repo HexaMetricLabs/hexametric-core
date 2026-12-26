@@ -27,6 +27,7 @@ Hx.Dialog {
         readonly property var themes: ["system", "light", "dark"]
 
         name: "Theme"
+        outlined: true
         options: [{text: "System"}, {text: "Light"}, {text: "Dark"}]
         selectedIndex: themes.indexOf(root.theme)
         onActivated: root.themeSelected(themes[index])
