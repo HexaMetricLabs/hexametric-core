@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(hexametric-core VERSION 0.2.0 LANGUAGES CXX)
+project(hexametric-core VERSION 1.0.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
 option(BUILD_SHARED_LIBS "Build shared HexaMetric libraries" OFF)
