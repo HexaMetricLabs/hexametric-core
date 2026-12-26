@@ -19,7 +19,19 @@ Set a price with `--price-per-g`, `--price-per-kg` or `--price-per-ozt` (troy ou
 
 ## Desktop application
 
-The GUI has the same features. Drag the part to rotate it, scroll to zoom and drag with the right button to move it. Prices are remembered for each material and currency. The 3D view needs OpenGL 2 or OpenGL ES 2.
+The GUI has the same features. It starts empty: select a shape or open a file, enter the dimensions, and select a material and grade. The part shows as soon as its geometry is complete.
+
+Drag the part to rotate it, scroll to zoom and drag with the right button to move it. The 3D view needs OpenGL 2 or OpenGL ES 2. Units, prices and the window layout are remembered, but not the last calculation.
+
+| Shortcut | Action |
+|---|---|
+| Ctrl+N | New calculation |
+| Ctrl+O | Open an STL or DXF file |
+| Ctrl+Shift+C | Copy the results |
+| Ctrl+0 | Fit the part into the view |
+| Ctrl+1 to Ctrl+4 | Perspective, front, top and side view |
+
+Colors, sizes and controls are in the QML module [HexaMetric.Style](executables/hexametric-gui/qml/HexaMetric/Style).
 
 ## Library
 

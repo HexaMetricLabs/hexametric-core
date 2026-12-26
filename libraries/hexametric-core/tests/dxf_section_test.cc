@@ -11,6 +11,7 @@
 #include <gtest/gtest.h> // for TEST, EXPECT_*
 
 #include <cmath>     // for std::hypot
+#include <fstream>   // for std::ofstream
 #include <sstream>   // for std::istringstream
 #include <stdexcept> // for std::invalid_argument
 #include <string>    // for std::string
@@ -19,6 +20,7 @@
 
 namespace hexametric_test::core_test {
 using hexametric::core::shapes::ReadDxfSection;
+using hexametric::core::shapes::ReadDxfUnit;
 using hexametric::core::shapes::Section;
 using units::length::meter_t;
 
@@ -166,6 +168,20 @@ TEST(DxfSectionTest, UsesUnitOfTheDrawing) {
   EXPECT_NEAR(Read(Dxf(square, "9 $INSUNITS 70 0"), 0.01).area.to<double>(),
               1e-4, 1e-15);
   ExpectError(Dxf(square, "9 $INSUNITS 70 3"), "unsupported unit");
+}
+
+TEST(DxfSectionTest, ReadsUnitOfTheDrawing) {
+  const auto file = testing::TempDir() + "hexametric_unit_test.dxf";
+  const auto read_unit = [&file](const std::string& header) {
+    std::ofstream(file, std::ios::binary) << Dxf(Rectangle(0, 0, 1, 1), header);
+    return ReadDxfUnit(file);
+  };
+  const auto inch = read_unit("9 $INSUNITS 70 1");
+  ASSERT_TRUE(inch.has_value());
+  EXPECT_NEAR(inch->to<double>(), 0.0254, 1e-12);
+  EXPECT_FALSE(read_unit("9 $INSUNITS 70 0").has_value());
+  EXPECT_FALSE(read_unit("").has_value());
+  EXPECT_THROW(read_unit("9 $INSUNITS 70 3"), std::invalid_argument);
 }
 
 TEST(DxfSectionTest, IgnoresNotesAndSmallGaps) {

@@ -13,6 +13,8 @@
 #include <QPointF>                 // for QPointF
 #include <QQuaternion>             // for QQuaternion
 #include <QQuickFramebufferObject> // for QQuickFramebufferObject
+#include <QString>                 // for QString
+#include <QVariantList>            // for QVariantList
 
 #include "hexametric/hexametric-gui/mesh.h" // for MeshPointer
 
@@ -21,12 +23,15 @@ namespace hexametric::gui {
  * @brief Draws a part with OpenGL
  *
  * Drag with the left button to rotate, with another button to move, scroll to
- * zoom and double-click to reset.
+ * zoom and double-click to fit the part into the view.
  */
 class PartItem : public QQuickFramebufferObject {
   Q_OBJECT
   Q_PROPERTY(hexametric::gui::MeshPointer mesh READ GetMesh WRITE SetMesh NOTIFY
                  meshChanged)
+  Q_PROPERTY(QString view READ GetView NOTIFY viewChanged)
+  Q_PROPERTY(bool perspective READ IsPerspective NOTIFY viewChanged)
+  Q_PROPERTY(QVariantList axes READ GetAxes NOTIFY viewChanged)
   Q_PROPERTY(QColor color READ GetColor WRITE SetColor NOTIFY colorChanged)
 
  public:
@@ -48,23 +53,41 @@ class PartItem : public QQuickFramebufferObject {
   [[nodiscard]] QMatrix4x4 GetProjection() const;
 
   /**
-   * @brief Show the whole part from one side
-   *
-   * @param degrees_down Turn the top of the part to the front
-   * @param degrees_right Turn the left side of the part to the front
+   * @brief "perspective", "front", "top" or "side", or empty after the part was
+   * rotated
    */
-  Q_INVOKABLE void showFrom(double degrees_down, double degrees_right);
+  [[nodiscard]] const QString& GetView() const { return view_; }
 
   /**
-   * @brief Show the whole part from the front, slightly from above
+   * @brief True for a perspective, false for an orthographic projection
    */
-  Q_INVOKABLE void resetView();
+  [[nodiscard]] bool IsPerspective() const { return perspective_; }
+
+  /**
+   * @brief Directions of the x, y and z axis of the part on the screen, as
+   * QVector3D with y upwards and z to the viewer
+   */
+  [[nodiscard]] QVariantList GetAxes() const;
+
+  /**
+   * @brief Show the whole part from one side, see GetView()
+   */
+  Q_INVOKABLE void showView(const QString& name);
+
+  /**
+   * @brief Show the whole part without rotating it
+   */
+  Q_INVOKABLE void fit();
 
  signals:
   void meshChanged();
   void colorChanged();
+  void viewChanged();
+  // ! The user rotated, moved or zoomed the part.
+  void navigated();
 
  protected:
+  void geometryChanged(const QRectF& geometry, const QRectF& old) override;
   void mousePressEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
   void mouseDoubleClickEvent(QMouseEvent* event) override;
@@ -77,6 +100,12 @@ class PartItem : public QQuickFramebufferObject {
   MeshPointer mesh_;
   QColor color_{"#9FB3C8"};
   QQuaternion rotation_;
+  QString view_;
+  bool perspective_{true};
+  // ! Fit again if the part or the size of the item changes, until the user
+  // ! moves or zooms.
+  bool keep_fitting_{true};
+  double fit_zoom_{1};
   double zoom_{1};
   QPointF offset_;
   QPointF last_position_;

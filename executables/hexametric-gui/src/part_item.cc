@@ -15,7 +15,9 @@
 #include <QOpenGLFunctions>         // for QOpenGLFunctions
 #include <QOpenGLShaderProgram>     // for QOpenGLShaderProgram
 #include <QQuickWindow>             // for QQuickWindow
+#include <QVector3D>                // for QVector3D
 #include <QWheelEvent>              // for QWheelEvent
+#include <QtMath>                   // for qDegreesToRadians
 #include <algorithm>                // for std::clamp
 #include <cmath>                    // for std::pow
 
@@ -177,7 +179,7 @@ PartItem::PartItem(QQuickItem* parent) : QQuickFramebufferObject(parent) {
   setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
   // Qt Quick's y axis points down, the one of OpenGL points up
   setMirrorVertically(true);
-  resetView();
+  showView("perspective");
 }
 
 QQuickFramebufferObject::Renderer* PartItem::createRenderer() const {
@@ -188,6 +190,11 @@ void PartItem::SetMesh(const MeshPointer& mesh) {
   if (mesh != mesh_) {
     mesh_ = mesh;
     emit meshChanged();
+    // The axes depend on the mesh
+    emit viewChanged();
+    if (keep_fitting_) {
+      fit();
+    }
     update();
   }
 }
@@ -208,25 +215,89 @@ QMatrix4x4 PartItem::GetProjection() const {
   // Zoom the picture instead of moving closer, so the part is never cut
   matrix.translate(static_cast<float>(offset_.x()),
                    static_cast<float>(offset_.y()));
-  const auto narrow = std::min(1.0F, width / height);
-  matrix.scale(zoom * narrow, zoom * narrow, 1);
-  matrix.perspective(kViewAngle, width / height, kDistance - 1.1F,
-                     kDistance + 1.1F);
+  matrix.scale(zoom, zoom, 1);
+  if (perspective_) {
+    matrix.perspective(kViewAngle, width / height, kDistance - 1.1F,
+                       kDistance + 1.1F);
+  } else {
+    // The same size as in the perspective at the center of the part
+    const auto top = kDistance * std::tan(qDegreesToRadians(kViewAngle / 2));
+    const auto right = top * width / height;
+    matrix.ortho(-right, right, -top, top, kDistance - 1.1F, kDistance + 1.1F);
+  }
   matrix.translate(0, 0, -kDistance);
   matrix.rotate(rotation_);
   return matrix;
 }
 
-void PartItem::showFrom(double degrees_down, double degrees_right) {
-  rotation_ =
-      QQuaternion::fromAxisAndAngle(1, 0, 0, static_cast<float>(degrees_down)) *
-      QQuaternion::fromAxisAndAngle(0, 1, 0, static_cast<float>(degrees_right));
+QVariantList PartItem::GetAxes() const {
+  const auto axes = (mesh_ ? *mesh_ : Mesh{}).axes;
+  QVariantList directions;
+  for (const auto& axis : axes) {
+    directions.push_back(
+        rotation_.rotatedVector(QVector3D(axis[0], axis[1], axis[2])));
+  }
+  return directions;
+}
+
+void PartItem::showView(const QString& name) {
+  // Turn the top (around x) and the left side (around y) to the front
+  float down = 0;
+  float right = 0;
+  if (name == "perspective") {
+    down = 25;
+    right = -35;
+  } else if (name == "top") {
+    down = 90;
+  } else if (name == "side") {
+    right = -90;
+  }
+  view_ = name;
+  perspective_ = name == "perspective";
+  rotation_ = QQuaternion::fromAxisAndAngle(1, 0, 0, down) *
+              QQuaternion::fromAxisAndAngle(0, 1, 0, right);
+  fit();
+  emit viewChanged();
+}
+
+void PartItem::fit() {
+  // Leave space for the controls around the part
+  constexpr double kFilled = 0.74;
+  keep_fitting_ = true;
   zoom_ = 1;
   offset_ = {};
+  if (mesh_) {
+    // Look where the corners of the bounding box are on the screen
+    const auto projection = GetProjection();
+    QPointF low(INFINITY, INFINITY);
+    QPointF high(-INFINITY, -INFINITY);
+    for (int corner = 0; corner < 8; ++corner) {
+      QVector3D point;
+      for (int axis = 0; axis < 3; ++axis) {
+        const auto half =
+            static_cast<float>(mesh_->size[axis] / mesh_->radius / 2);
+        point[axis] = (corner >> axis & 1) != 0 ? half : -half;
+      }
+      const auto position = projection.map(point);
+      low = {std::min(low.x(), qreal{position.x()}),
+             std::min(low.y(), qreal{position.y()})};
+      high = {std::max(high.x(), qreal{position.x()}),
+              std::max(high.y(), qreal{position.y()})};
+    }
+    const auto size = high - low;
+    zoom_ = 2 * kFilled / std::max({size.x(), size.y(), 1e-6});
+    offset_ = -zoom_ * (low + high) / 2;
+  }
+  fit_zoom_ = zoom_;
   update();
 }
 
-void PartItem::resetView() { showFrom(25, -35); }
+void PartItem::geometryChanged(const QRectF& geometry, const QRectF& old) {
+  QQuickFramebufferObject::geometryChanged(geometry, old);
+  if (keep_fitting_ && geometry.size() != old.size()) {
+    fit();
+  }
+}
 
 void PartItem::mousePressEvent(QMouseEvent* event) {
   last_position_ = event->localPos();
@@ -242,22 +313,29 @@ void PartItem::mouseMoveEvent(QMouseEvent* event) {
                      0, 1, 0, static_cast<float>(move.x()) * kDegreesPerPixel) *
                  rotation_)
                     .normalized();
+    view_.clear();
+    emit viewChanged();
   } else {
+    keep_fitting_ = false;
     offset_ += ToView(event->localPos()) - ToView(last_position_);
   }
   last_position_ = event->localPos();
+  emit navigated();
   update();
 }
 
-void PartItem::mouseDoubleClickEvent(QMouseEvent* /*event*/) { resetView(); }
+void PartItem::mouseDoubleClickEvent(QMouseEvent* /*event*/) { fit(); }
 
 void PartItem::wheelEvent(QWheelEvent* event) {
   const auto zoom =
-      std::clamp(zoom_ * std::pow(1.0015, event->angleDelta().y()), 0.3, 60.0);
+      std::clamp(zoom_ * std::pow(1.0015, event->angleDelta().y()),
+                 fit_zoom_ * 0.3, fit_zoom_ * 60);
   // Keep the point below the mouse where it is
   const auto mouse = ToView(event->position());
   offset_ = mouse + (offset_ - mouse) * (zoom / zoom_);
   zoom_ = zoom;
+  keep_fitting_ = false;
+  emit navigated();
   update();
 }
 

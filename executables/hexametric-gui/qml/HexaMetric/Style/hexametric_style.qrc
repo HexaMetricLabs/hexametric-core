@@ -1,0 +1,19 @@
+<RCC>
+    <qresource prefix="/HexaMetric/Style">
+        <file>qmldir</file>
+        <file>Theme.qml</file>
+        <file>Button.qml</file>
+        <file>ComboBox.qml</file>
+        <file>EmptyState.qml</file>
+        <file>FormRow.qml</file>
+        <file>Icon.qml</file>
+        <file>Logo.qml</file>
+        <file>Message.qml</file>
+        <file>NumberInput.qml</file>
+        <file>ScrollPane.qml</file>
+        <file>ScrollIndicator.qml</file>
+        <file>SectionHeader.qml</file>
+        <file>ToolTip.qml</file>
+        <file>ValueRow.qml</file>
+    </qresource>
+</RCC>

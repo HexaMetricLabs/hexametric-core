@@ -26,6 +26,8 @@ struct Mesh {
   std::vector<float> edges;
   // ! Real size along x, y and z in meters.
   std::array<double, 3> size{};
+  // ! Directions of the x, y and z axis of the part.
+  std::array<std::array<float, 3>, 3> axes{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}};
   // ! Real radius in meters.
   double radius = 0;
 };

@@ -10,6 +10,7 @@
 #define HEXAMETRIC_CORE_SHAPES_DXF_SECTION_H_
 #include <filesystem> // for std::filesystem::path
 #include <istream>    // for std::istream
+#include <optional>   // for std::optional
 
 #include "hexametric/hexametric-core/shapes/extruded_shape.h" // for Section
 #include "hexametric/third_party/units/units.h"               // for units::*
@@ -36,5 +37,13 @@ Section ReadDxfSection(const std::filesystem::path& file,
 Section ReadDxfSection(std::istream& stream,
                        units::length::meter_t unit = units::length::meter_t{
                            1e-3});
+
+/**
+ * @brief The unit that a drawing stores, or nothing if it doesn't have one
+ *
+ * @throws std::invalid_argument if the file isn't valid
+ */
+std::optional<units::length::meter_t> ReadDxfUnit(
+    const std::filesystem::path& file);
 } // namespace hexametric::core::shapes
 #endif // HEXAMETRIC_CORE_SHAPES_DXF_SECTION_H_

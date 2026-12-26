@@ -14,6 +14,7 @@
 #include <QObject>      // for QObject
 #include <QString>      // for QString
 #include <QStringList>  // for QStringList
+#include <QVariant>     // for QVariant
 #include <QVariantList> // for QVariantList
 #include <QVariantMap>  // for QVariantMap
 #include <memory>       // for std::unique_ptr
@@ -24,8 +25,12 @@
 
 namespace hexametric::gui {
 /**
- * @brief Holds the selected shape, dimensions and material, and calculates the
- * part properties with hexametric-core whenever one of them changes.
+ * @brief Holds the configuration of one part and calculates its properties with
+ * hexametric-core whenever something changes.
+ *
+ * Nothing is selected at first. An index of -1 means that there is no
+ * selection, and a dimension of NaN that it isn't entered yet. There is only a
+ * result if the geometry and the material are complete and valid.
  *
  * All values are in SI units. Unit conversion and formatting is done in QML.
  */
@@ -37,6 +42,18 @@ class Backend : public QObject {
   Q_PROPERTY(QVariantList dimensions READ GetDimensions NOTIFY shapeChanged)
   Q_PROPERTY(bool needsFile READ NeedsFile NOTIFY shapeChanged)
   Q_PROPERTY(QString fileName READ GetFileName NOTIFY fileChanged)
+  Q_PROPERTY(QString filePath READ GetFilePath NOTIFY fileChanged)
+  Q_PROPERTY(QString fileError READ GetFileError NOTIFY fileChanged)
+  Q_PROPERTY(double fileUnit READ GetFileUnit NOTIFY fileChanged)
+  Q_PROPERTY(bool fileHasUnit READ FileHasUnit NOTIFY fileChanged)
+  Q_PROPERTY(QString geometryState READ GetGeometryState NOTIFY geometryChanged)
+  Q_PROPERTY(
+      QString geometryMessage READ GetGeometryMessage NOTIFY geometryChanged)
+  Q_PROPERTY(
+      QString dimensionError READ GetDimensionError NOTIFY geometryChanged)
+  Q_PROPERTY(QVariantList size READ GetSize NOTIFY geometryChanged)
+  Q_PROPERTY(
+      hexametric::gui::MeshPointer mesh READ GetMesh NOTIFY geometryChanged)
   Q_PROPERTY(QStringList materials READ GetMaterials CONSTANT)
   Q_PROPERTY(int materialIndex READ GetMaterialIndex WRITE SetMaterialIndex
                  NOTIFY materialChanged)
@@ -48,14 +65,33 @@ class Backend : public QObject {
   Q_PROPERTY(QString priceUnit READ GetPriceUnit WRITE SetPriceUnit NOTIFY
                  priceChanged)
   Q_PROPERTY(double price READ GetPrice NOTIFY priceChanged)
+  Q_PROPERTY(
+      QVariantMap material READ GetMaterialProperties NOTIFY gradeChanged)
   Q_PROPERTY(QVariantMap result READ GetResult NOTIFY resultChanged)
-  Q_PROPERTY(hexametric::gui::MeshPointer mesh READ GetMesh NOTIFY meshChanged)
+  Q_PROPERTY(QString nextStep READ GetNextStep NOTIFY resultChanged)
+  Q_PROPERTY(bool empty READ IsEmpty NOTIFY resultChanged)
 
  public:
   explicit Backend(QObject* parent = nullptr);
 
+  /**
+   * @brief True if nothing is selected
+   */
+  [[nodiscard]] bool IsEmpty() const {
+    return shape_index_ < 0 && material_index_ < 0;
+  }
+
+  /**
+   * @brief Go back to the empty state. Prices and units are kept.
+   */
+  Q_INVOKABLE void reset();
+
   [[nodiscard]] QStringList GetShapes() const;
   [[nodiscard]] int GetShapeIndex() const { return shape_index_; }
+
+  /**
+   * @brief Select a shape, this removes the dimensions and the file
+   */
   void SetShapeIndex(int index);
 
   /**
@@ -67,6 +103,26 @@ class Backend : public QObject {
    * @brief Name of the selected file without its folder, or empty
    */
   [[nodiscard]] QString GetFileName() const;
+  [[nodiscard]] const QString& GetFilePath() const { return file_; }
+
+  /**
+   * @brief Why the file can't be used, or empty
+   */
+  [[nodiscard]] const QString& GetFileError() const { return file_error_; }
+
+  /**
+   * @brief Unit of the coordinates in the file, in meters
+   */
+  [[nodiscard]] double GetFileUnit() const {
+    return stored_file_unit_.value_or(file_unit_);
+  }
+
+  /**
+   * @brief True if the file stores its unit, so that it can't be chosen
+   */
+  [[nodiscard]] bool FileHasUnit() const {
+    return stored_file_unit_.has_value();
+  }
 
   /**
    * @brief Let the user choose an STL or DXF file
@@ -84,20 +140,53 @@ class Backend : public QObject {
   Q_INVOKABLE void setFileUnit(double meters);
 
   /**
-   * @brief Name and value of each dimension of the selected shape
+   * @brief Name, value and a common value (as an example) of each dimension of
+   * the selected shape, in meters
    */
   [[nodiscard]] QVariantList GetDimensions() const;
 
   /**
-   * @brief Set a dimension in meters. NaN marks an invalid input.
+   * @brief Set a dimension in meters
+   *
+   * @param meters NaN if it is missing, 0 if the input isn't valid
    */
   Q_INVOKABLE void setDimension(int index, double meters);
+
+  /**
+   * @brief State of the geometry, which doesn't depend on the material
+   *
+   * "empty" without a shape, "incomplete" if a file or dimensions are missing,
+   * "invalid" if they can't be used, or "ready"
+   */
+  [[nodiscard]] QString GetGeometryState() const;
+
+  /**
+   * @brief What the user has to do to complete the geometry, or empty
+   */
+  [[nodiscard]] QString GetGeometryMessage() const;
+
+  /**
+   * @brief Why valid dimensions don't fit together, or empty
+   */
+  [[nodiscard]] const QString& GetDimensionError() const {
+    return dimension_error_;
+  }
+
+  /**
+   * @brief Size along x, y and z in meters, or empty
+   */
+  [[nodiscard]] QVariantList GetSize() const;
+
+  /**
+   * @brief The part for the 3D view, or empty if it isn't valid
+   */
+  [[nodiscard]] const MeshPointer& GetMesh() const { return mesh_; }
 
   [[nodiscard]] QStringList GetMaterials() const;
   [[nodiscard]] int GetMaterialIndex() const { return material_index_; }
 
   /**
-   * @brief Select a material family, this also selects its first grade
+   * @brief Select a material family, this removes the grade
    */
   void SetMaterialIndex(int index);
 
@@ -130,16 +219,26 @@ class Backend : public QObject {
   Q_INVOKABLE void setPrice(double price);
 
   /**
-   * @brief The part for the 3D view, or empty if it isn't valid
+   * @brief Properties of the selected grade. Unknown values are left out.
    */
-  [[nodiscard]] const MeshPointer& GetMesh() const { return mesh_; }
+  [[nodiscard]] QVariantMap GetMaterialProperties() const;
 
   /**
-   * @brief Properties of the current part. Unknown values are left out.
-   *
-   * If the dimensions don't make a valid shape, `error` tells why.
+   * @brief Calculated values, or empty if something is missing or invalid
    */
-  [[nodiscard]] QVariantMap GetResult() const { return result_; }
+  [[nodiscard]] const QVariantMap& GetResult() const { return result_; }
+
+  /**
+   * @brief What the user has to do to get a result, or empty
+   */
+  [[nodiscard]] QString GetNextStep() const;
+
+  /**
+   * @brief Settings of the user interface that are kept between sessions
+   */
+  Q_INVOKABLE QVariant uiSetting(const QString& name,
+                                 const QVariant& fallback) const;
+  Q_INVOKABLE void setUiSetting(const QString& name, const QVariant& value);
 
   /**
    * @brief Put text on the system clipboard
@@ -152,29 +251,34 @@ class Backend : public QObject {
   void materialChanged();
   void gradeChanged();
   void priceChanged();
-  void meshChanged();
+  void geometryChanged();
   void resultChanged();
+  void wasReset();
 
  private:
-  void LoadDefaultDimensions();
+  void ClearDimensions();
   void LoadFile();
-  void LoadGrades();
   void UpdateShape();
-  [[nodiscard]] const core::materials::Material& GetMaterial() const;
-  [[nodiscard]] QString GetPriceKey() const;
   void Calculate();
 
-  int shape_index_{0};
-  int material_index_{0};
-  int grade_index_{0};
+  /**
+   * @brief The selected grade, or nullptr
+   */
+  [[nodiscard]] const core::materials::Material* GetMaterial() const;
+  [[nodiscard]] QString GetPriceKey() const;
+
+  int shape_index_{-1};
+  int material_index_{-1};
+  int grade_index_{-1};
   std::vector<double> dimensions_;
   QString file_;
-  double file_unit_{1e-3};
   QString file_error_;
+  double file_unit_{1e-3};
+  std::optional<double> stored_file_unit_;
   std::shared_ptr<const core::shapes::StlShape> model_;
   std::optional<core::shapes::Section> section_;
   std::shared_ptr<const core::shapes::Shape> shape_;
-  QString shape_error_;
+  QString dimension_error_;
   MeshPointer mesh_;
   QString currency_;
   std::vector<core::materials::Material> grades_;

@@ -577,6 +577,16 @@ Section ReadDxfSection(const std::filesystem::path& file,
   return ReadDxfSection(stream, unit);
 }
 
+std::optional<units::length::meter_t> ReadDxfUnit(
+    const std::filesystem::path& file) {
+  auto stream = OpenFile(file);
+  const auto code = ReadGroups(stream).unit_code;
+  if (code == 0) {
+    return std::nullopt;
+  }
+  return units::length::meter_t{UnitInMeters(code, 1)};
+}
+
 Section ReadDxfSection(std::istream& stream, units::length::meter_t unit) {
   const auto drawing = ReadGroups(stream);
   const auto scale = UnitInMeters(drawing.unit_code, unit.to<double>());

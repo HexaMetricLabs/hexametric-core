@@ -17,6 +17,7 @@ add_executable(${PROJECT_NAME}
   src/main.cc
   src/mesh.cc
   src/part_item.cc
+  qml/HexaMetric/Style/hexametric_style.qrc
   qml/hexametric/hexametric-gui/hexametric_hexametric-gui.qrc
 )
 

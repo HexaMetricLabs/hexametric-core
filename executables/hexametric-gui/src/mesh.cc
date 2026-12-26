@@ -60,6 +60,10 @@ class Builder {
     Add(mesh_->edges, to, {});
   }
 
+  void SetAxes(const std::array<std::array<float, 3>, 3>& axes) {
+    mesh_->axes = axes;
+  }
+
   [[nodiscard]] MeshPointer Get() const { return mesh_; }
 
  private:
@@ -268,6 +272,7 @@ MeshPointer MakeMesh(const core::shapes::StlShape& shape) {
     Vector normal;
   };
   Builder builder(low, high);
+  builder.SetAxes({{{1, 0, 0}, {0, 0, -1}, {0, 1, 0}}});
   std::vector<Edge> edges;
   edges.reserve(corners.size());
   for (std::size_t i = 0; i < corners.size(); i += 3) {
