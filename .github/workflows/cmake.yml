@@ -46,17 +46,55 @@ jobs:
           path: |
             dist/*.deb
             dist/*.tar.gz
+  windows:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++-mingw-w64-x86-64 zip
+      - name: Cross-compile the CLI and the static SDK
+        run: |
+          cmake -S . -B build/windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/toolchains/x86_64-w64-mingw32.cmake"
+          cmake --build build/windows --parallel 2
+          mkdir -p dist
+          cmake --install build/windows --prefix "$PWD/build/app" --component app --strip
+          cmake --install build/windows --prefix "$PWD/build/sdk" --component development
+          (cd build/app && zip -r ../../dist/hexametric-cli-windows-amd64.zip .)
+          (cd build/sdk && zip -r ../../dist/hexametric-static-windows-amd64-mingw.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-amd64
+          path: dist/*.zip
+          if-no-files-found: error
+  windows-test:
+    needs: windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-amd64
+          path: dist
+      - name: Run the CLI on Windows
+        run: |
+          unzip -q dist/hexametric-cli-windows-amd64.zip -d app
+          app/bin/hexametric-cli.exe --shape square-bar --side 100 --length 2000 --material aluminium --grade 6061 | tr -d '\r' | grep -E '^Mass +54 kg$'
+          app/bin/hexametric-cli.exe --list
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: linux
+    needs: [linux, windows-test]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: linux-amd64
           path: dist
+          merge-multiple: true
       - name: Publish tested assets
         env:
           GH_TOKEN: ${{ github.token }}
