@@ -7,13 +7,19 @@ HexaMetric calculates the mass and other properties of a part from its geometry 
 ```sh
 hexametric-cli --shape pipe --outer-diameter 50 --wall 3 --length 1000 --material aluminium --grade 6061
 hexametric-cli --file part.stl --material steel --grade a36
-hexametric-cli --file section.dxf --length 1000 --material steel --grade a36
+hexametric-cli --file outline.dxf --thickness 1 --material gold --grade 18k-yellow --price-per-g 100
 hexametric-cli --list
 ```
 
 `--list` shows all shapes, their dimensions and all materials. Use `--target-mass` instead of `--length` to get the length for a mass in kg.
 
-STL models must be closed. They don't store their unit, so set it with `--unit` if it isn't mm. A DXF drawing is the cross-section of the part, made of lines, arcs, circles, ellipses or polylines. Closed outlines inside of another one are holes. Splines and blocks aren't supported.
+STL models must be closed. They don't store their unit, so set it with `--unit` if it isn't mm. A DXF drawing is the outline of the part, which is extruded by `--thickness`. It can be made of lines, arcs, circles, ellipses or polylines. Closed outlines inside of another one are holes. Splines and blocks aren't supported.
+
+Set a price with `--price-per-g`, `--price-per-kg` or `--price-per-ozt` (troy ounce) to get the cost. Gold, silver, platinum and palladium take the price of the pure metal, and only the pure part is counted: 75 % for 18k gold. The price is not looked up online, and the cost doesn't include work or waste.
+
+## Desktop application
+
+The GUI has the same features. Drag the part to rotate it, scroll to zoom and drag with the right button to move it. Prices are remembered for each material and currency. The 3D view needs OpenGL 2 or OpenGL ES 2.
 
 ## Library
 

@@ -25,6 +25,7 @@ struct Row {
   std::optional<double> thermal_conductivity; // W/(m*K)
   std::optional<double> elastic_modulus;      // GPa
   std::string_view source;
+  std::optional<double> fineness = {};
 };
 
 // Typical values from the listed source, converted to SI units:
@@ -32,6 +33,7 @@ struct Row {
 // - For copper.org, Poisson's ratio is calculated from the listed modulus of
 //   elasticity and modulus of rigidity, and left out if it is implausible.
 // - 1751 Class 3 is taken as C17510, the RWMA class 3 copper.
+// - Fineness is the nominal hallmark, not the slightly higher real content.
 // clang-format off
 const Row kRows[] = {
     // Alloy copper
@@ -165,6 +167,29 @@ const Row kRows[] = {
      "https://alloys.copper.org/alloy/C11000"},
     {"Copper", "122", 8940, {}, 0.33, 339.2, 117,
      "https://alloys.copper.org/alloy/C12200"},
+    // Gold
+    {"Gold", "24k", 19300, 1337.55, 0.42, 318, 78.5,
+     "https://www.azom.com/article.aspx?ArticleID=1965", 0.999},
+    {"Gold", "22k Yellow", 17800, 1238.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/22ctDS_properties_sheet.pdf", 0.916},
+    {"Gold", "18k Yellow", 15500, 1178.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/18ctHB_properties_sheet.pdf", 0.75},
+    {"Gold", "18k Rose", 15300, 1158.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/18ctRP_properties_sheet.pdf", 0.75},
+    {"Gold", "18k White", 14800, 1203.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/18ctWNC_properties_sheet.pdf", 0.75},
+    {"Gold", "18k White Palladium", 16200, 1453.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/18ctMW_properties_sheet.pdf", 0.75},
+    {"Gold", "14k Yellow", 13000, 1103.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/14ctAY_properties_sheet.pdf", 0.585},
+    {"Gold", "14k White", 12900, 1253.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/14ctAW_properties_sheet.pdf", 0.585},
+    {"Gold", "9k Yellow", 11200, 1153.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/9ctDF_properties_sheet.pdf", 0.375},
+    {"Gold", "9k Rose", 11100, 1173.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/9ctMR_properties_sheet.pdf", 0.375},
+    {"Gold", "9k White", 11000, 1248.15, {}, {}, {},
+     "https://www.cooksongold.com/downloads/files/bullion/9ctHW_properties_sheet.pdf", 0.375},
     // Magnesium
     {"Magnesium", "AZ31B", 1770, {}, 0.35, 96, 44.8,
      "https://www.azom.com/article.aspx?ArticleID=6707"},
@@ -175,9 +200,32 @@ const Row kRows[] = {
      "https://www.azom.com/article.aspx?ArticleID=7705"},
     {"Nickel", "400", 8800, 1573.15, 0.32, 22, 179,
      "https://www.specialmetals.com/documents/technical-bulletins/monel-alloy-400.pdf"},
+    // Palladium
+    {"Palladium", "999", 12023, {}, 0.39, 72, 121,
+     "https://winter.group.shef.ac.uk/webelements/palladium/physics.html", 0.999},
+    {"Palladium", "950 Ruthenium", 11900, 1831.15, {}, {}, {},
+     "https://matthey.com/markets/other-industrial/jewellery", 0.95},
     // Plastic
     {"Plastic", "ABS", 1050, {}, {}, 0.175, 2.6,
      "https://analyzing-testing.netzsch.com/en/polymers-netzsch-com/commodity-thermoplastics/abs-acrylonitrile-butadiene-styrene-copolymer"},
+    // Platinum
+    {"Platinum", "999", 21450, 2045.15, 0.38, 72, 168,
+     "https://www.qcc.cuny.edu/biologicalSciences/faculty/RScal/gems/precmetal.html"
+     " https://winter.group.shef.ac.uk/webelements/platinum/physics.html", 0.999},
+    {"Platinum", "950 Iridium", 21400, 2053.15, {}, {}, {},
+     "https://matthey.com/markets/other-industrial/jewellery", 0.95},
+    {"Platinum", "950 Palladium", 20600, 2028.15, {}, {}, {},
+     "https://matthey.com/markets/other-industrial/jewellery", 0.95},
+    {"Platinum", "950 Cobalt", 20800, {}, {}, {}, {},
+     "https://www.ganoksin.com/article/platinum-alloy-applications-for-jewelry/", 0.95},
+    {"Platinum", "900 Iridium", 21500, 2053.15, {}, {}, {},
+     "https://www.ganoksin.com/article/platinum-alloy-applications-for-jewelry/", 0.9},
+    // Silver
+    {"Silver", "999", 10490, 1234.65, 0.37, 430, 83,
+     "https://winter.group.shef.ac.uk/webelements/silver/physics.html"
+     " https://www.qcc.cuny.edu/biologicalSciences/faculty/RScal/gems/precmetal.html", 0.999},
+    {"Silver", "925 Sterling", 10400, 1061.15, {}, {}, {},
+     "https://www.goodfellow.com/usa/sterling-silver-disc-ag92-5-cu7-5-group", 0.925},
     // Stainless steel
     {"Stainless steel", "301", 7880, {}, {}, 16.2, 193,
      "https://www.azom.com/article.aspx?ArticleID=960"},
@@ -262,6 +310,7 @@ std::vector<Material> LoadMaterials() {
           units::pressure::pascal_t{*row.elastic_modulus * 1e9};
     }
     material.source = row.source;
+    material.fineness = row.fineness;
     materials.push_back(material);
   }
   return materials;

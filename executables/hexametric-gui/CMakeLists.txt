@@ -12,8 +12,11 @@ set(QML_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/qml" CACHE INTERNAL "QML import direct
 
 add_executable(${PROJECT_NAME}
   include/hexametric/hexametric-gui/backend.h
+  include/hexametric/hexametric-gui/part_item.h
   src/backend.cc
   src/main.cc
+  src/mesh.cc
+  src/part_item.cc
   qml/hexametric/hexametric-gui/hexametric_hexametric-gui.qrc
 )
 

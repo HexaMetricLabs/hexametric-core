@@ -26,36 +26,53 @@ TEST(MaterialTest, HasPublishedDensities) {
   EXPECT_DOUBLE_EQ(density("Steel", "A36"), 7850);
   EXPECT_DOUBLE_EQ(density("Titanium", "Grade 5"), 4430);
   EXPECT_DOUBLE_EQ(density("Brass", "360"), 8500);
+  EXPECT_DOUBLE_EQ(density("Gold", "24k"), 19300);
+  EXPECT_DOUBLE_EQ(density("Silver", "999"), 10490);
   // These used the values of pure iron and pure silicon before
   EXPECT_DOUBLE_EQ(density("Alloy copper", "194 Iron"), 8910);
   EXPECT_DOUBLE_EQ(density("Alloy copper", "655 Silicon"), 8530);
 }
 
 TEST(MaterialTest, AllValuesArePlausible) {
-  EXPECT_EQ(Materials().size(), 95U);
+  EXPECT_EQ(Materials().size(), 115U);
   for (const auto& material : Materials()) {
     SCOPED_TRACE(std::string(material.family) + " " +
                  std::string(material.grade));
     const auto density = material.density.to<double>();
     EXPECT_GE(density, material.family == "Plastic" ? 900 : 1700);
-    EXPECT_LE(density, 9000);
+    EXPECT_LE(density, material.fineness ? 21500 : 9000);
     if (material.melting_point) {
       EXPECT_GT(material.melting_point->to<double>(), 600);
-      EXPECT_LT(material.melting_point->to<double>(), 2000);
+      EXPECT_LT(material.melting_point->to<double>(), 2100);
     }
     if (material.poissons_ratio) {
       EXPECT_GE(*material.poissons_ratio, 0.25);
-      EXPECT_LE(*material.poissons_ratio, 0.4);
+      EXPECT_LE(*material.poissons_ratio, 0.42);
     }
     if (material.thermal_conductivity) {
       EXPECT_GT(*material.thermal_conductivity, 0.1);
-      EXPECT_LT(*material.thermal_conductivity, 400);
+      EXPECT_LT(*material.thermal_conductivity, 431);
     }
     if (material.elastic_modulus) {
       EXPECT_GT(material.elastic_modulus->to<double>(), 1e9);
       EXPECT_LT(material.elastic_modulus->to<double>(), 230e9);
     }
     EXPECT_EQ(material.source.substr(0, 8), "https://");
+  }
+}
+
+TEST(MaterialTest, PreciousMetalsHaveFineness) {
+  EXPECT_DOUBLE_EQ(FindMaterial("Gold", "18k Yellow").fineness.value(), 0.75);
+  EXPECT_FALSE(FindMaterial("Steel", "A36").fineness.has_value());
+  for (const auto& material : Materials()) {
+    const bool precious =
+        material.family == "Gold" || material.family == "Silver" ||
+        material.family == "Platinum" || material.family == "Palladium";
+    EXPECT_EQ(material.fineness.has_value(), precious);
+    if (material.fineness) {
+      EXPECT_GE(*material.fineness, 0.375);
+      EXPECT_LT(*material.fineness, 1);
+    }
   }
 }
 

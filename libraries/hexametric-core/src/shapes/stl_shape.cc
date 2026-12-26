@@ -19,6 +19,7 @@
 #include <stdexcept> // for std::invalid_argument
 #include <string>    // for std::string
 #include <tuple>     // for std::tie
+#include <utility>   // for std::move
 #include <vector>    // for std::vector
 
 #include "open_file.h" // for OpenFile
@@ -186,16 +187,17 @@ void StlShape::Read(std::istream& stream, double unit) {
         "it in the program that made it");
   }
 
+  // Relative to a corner of the model, to stay exact far from the origin
+  for (auto& vertex : vertices) {
+    for (int axis = 0; axis < 3; ++axis) {
+      vertex[axis] = (vertex[axis] - low[axis]) * unit;
+    }
+  }
+
   double volume = 0;
   double area = 0;
   for (std::size_t i = 0; i < vertices.size(); i += 3) {
-    // Relative to a corner of the model, to stay exact far from the origin
-    std::array<Vertex, 3> p{vertices[i], vertices[i + 1], vertices[i + 2]};
-    for (auto& vertex : p) {
-      for (int axis = 0; axis < 3; ++axis) {
-        vertex[axis] = (vertex[axis] - low[axis]) * unit;
-      }
-    }
+    const auto* p = &vertices[i];
     Vertex a{};
     Vertex b{};
     for (int axis = 0; axis < 3; ++axis) {
@@ -211,8 +213,13 @@ void StlShape::Read(std::istream& stream, double unit) {
     volume +=
         (p[0][0] * cross[0] + p[0][1] * cross[1] + p[0][2] * cross[2]) / 6;
   }
-  // The volume is negative if all faces point inwards
-  volume = std::abs(volume);
+  if (volume < 0) {
+    // All faces point inwards, so turn them around
+    volume = -volume;
+    for (std::size_t i = 0; i < vertices.size(); i += 3) {
+      std::swap(vertices[i + 1], vertices[i + 2]);
+    }
+  }
   double box = 1;
   for (int axis = 0; axis < 3; ++axis) {
     const auto size = (high[axis] - low[axis]) * unit;
@@ -224,5 +231,6 @@ void StlShape::Read(std::istream& stream, double unit) {
   }
   volume_ = units::volume::cubic_meter_t{volume};
   surface_area_ = units::area::square_meter_t{area};
+  corners_ = std::move(vertices);
 }
 } // namespace hexametric::core::shapes

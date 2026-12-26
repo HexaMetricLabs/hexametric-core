@@ -15,6 +15,7 @@
 #include <iostream>   // for std::cout, std::cerr
 #include <map>        // for std::map
 #include <memory>     // for std::unique_ptr
+#include <optional>   // for std::optional
 #include <sstream>    // for std::ostringstream
 #include <stdexcept>  // for std::invalid_argument
 #include <string>     // for std::string
@@ -40,18 +41,21 @@ constexpr auto kUsage =
 Usage:
   hexametric-cli --shape NAME --DIMENSION VALUE... --material NAME --grade NAME
   hexametric-cli --file PART.stl --material NAME --grade NAME
-  hexametric-cli --file SECTION.dxf --length VALUE --material NAME --grade NAME
+  hexametric-cli --file SECTION.dxf --thickness VALUE --material NAME --grade NAME
   hexametric-cli --list
 
 Options:
   --shape NAME        Shape, see --list
   --DIMENSION VALUE   Dimension of the shape, see --list
   --file PATH         Closed 3D model (.stl), or the outline of a cross-section
-                      (.dxf, holes are cut out) that needs a --length
+                      (.dxf, holes are cut out) that needs a --thickness
   --material NAME     Material, see --list
   --grade NAME        Grade of the material, see --list
   --unit UNIT         Unit of all lengths: mm (default), cm, m or in. A unit that
                       is stored in a DXF file comes first
+  --price-per-g N     Calculate the cost. Also --price-per-kg or --price-per-ozt
+                      (troy ounce). For gold, silver, platinum and palladium,
+                      this is the price of the pure metal
   --target-mass KG    Calculate the length that gives this mass
   --list              Show all shapes with their dimensions, and all materials
   --version           Show the version
@@ -177,6 +181,44 @@ void PrintRow(const std::string& name, double value, const std::string& unit) {
             << value << (unit.empty() ? "" : " ") << unit << '\n';
 }
 
+/**
+ * @brief Take the price per kg, if there is one
+ */
+std::optional<double> TakePrice(Options& options) {
+  std::optional<double> price;
+  for (const auto& [name, kilograms] :
+       {std::pair{"price-per-kg", 1.0}, std::pair{"price-per-g", 1e-3},
+        std::pair{"price-per-ozt", 0.0311034768}}) {
+    if (!Has(options, name)) {
+      continue;
+    }
+    if (price) {
+      throw std::invalid_argument("Use only one price");
+    }
+    price = TakeNumber(options, name) / kilograms;
+    if (!(*price > 0)) {
+      throw std::invalid_argument("The price must be above 0");
+    }
+  }
+  return price;
+}
+
+/**
+ * @brief Print the content of pure metal and the cost
+ */
+void PrintCost(double mass, const materials::Material& material,
+               std::optional<double> price) {
+  if (material.fineness) {
+    mass *= *material.fineness;
+    PrintRow("Pure metal", mass * 1000, "g");
+  }
+  if (price) {
+    std::ostringstream cost;
+    cost << std::fixed << std::setprecision(2) << mass * *price;
+    PrintText("Cost", cost.str());
+  }
+}
+
 void PrintPart(const shapes::Shape& shape, const materials::Material& material,
                const LengthUnit& unit, bool only_section) {
   const Object object(shape, material);
@@ -252,6 +294,10 @@ std::unique_ptr<shapes::Shape> ReadShape(Options& options,
   const std::filesystem::path file = Take(options, "file");
   const auto extension = base::NormalizeName(file.extension().string());
   if (extension == "dxf") {
+    // The length of a flat part is its thickness, accept both names
+    if (Has(options, "thickness") && !Has(options, "length")) {
+      options["length"] = Take(options, "thickness");
+    }
     const auto length = TakeLength(options, unit, find_length);
     auto shape = std::make_unique<shapes::ExtrudedShape>(
         shapes::ReadDxfSection(file, meter_t{unit.meters}), length);
@@ -281,6 +327,7 @@ void Run(Options options) {
   const bool find_length = Has(options, "target-mass");
   const double target_mass =
       find_length ? TakeNumber(options, "target-mass") : 0;
+  const auto price = TakePrice(options);
   const auto family = Take(options, "material");
   const auto& material =
       materials::FindMaterial(family, Take(options, "grade"));
@@ -299,6 +346,9 @@ void Run(Options options) {
     PrintRow("Length", length->to<double>() / unit.meters, unit.name);
   }
   PrintPart(*shape, material, unit, find_length);
+  PrintCost(find_length ? target_mass
+                        : Object(*shape, material).GetMass().to<double>(),
+            material, price);
 }
 } // namespace
 

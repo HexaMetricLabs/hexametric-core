@@ -11,6 +11,7 @@
 #include <array>      // for std::array
 #include <filesystem> // for std::filesystem::path
 #include <istream>    // for std::istream
+#include <vector>     // for std::vector
 
 #include "hexametric/hexametric-core/shapes/shape.h" // for Shape
 #include "hexametric/third_party/units/units.h"      // for units::*
@@ -53,12 +54,21 @@ class StlShape : public Shape {
     return size_;
   }
 
+  /**
+   * @brief Three corners for each triangle in meters, counterclockwise if seen
+   * from outside
+   */
+  [[nodiscard]] const std::vector<std::array<double, 3>>& GetCorners() const {
+    return corners_;
+  }
+
  private:
   void Read(std::istream& stream, double unit);
 
   units::volume::cubic_meter_t volume_{0};
   units::area::square_meter_t surface_area_{0};
   std::array<units::length::meter_t, 3> size_{};
+  std::vector<std::array<double, 3>> corners_;
 };
 } // namespace hexametric::core::shapes
 #endif // HEXAMETRIC_CORE_SHAPES_STL_SHAPE_H_

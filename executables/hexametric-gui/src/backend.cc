@@ -12,6 +12,8 @@
 #include <QFileDialog>     // for QFileDialog
 #include <QFileInfo>       // for QFileInfo
 #include <QGuiApplication> // for QGuiApplication
+#include <QSettings>       // for QSettings
+#include <cmath>           // for std::isfinite
 #include <exception>       // for std::exception
 #include <filesystem>      // for std::filesystem::path
 #include <memory>          // for std::unique_ptr
@@ -38,29 +40,24 @@ std::vector<shapes::Dimension> GetShapeDimensions(int shape_index) {
     return {};
   }
   if (shape_index == DxfIndex()) {
-    return {{"Length", units::length::meter_t{0.1}}};
+    return {{"Thickness", units::length::meter_t{1e-3}}};
   }
   return shapes::ShapeTypes().at(shape_index).dimensions;
 }
 
-QVariantList ToVariant(const std::vector<std::vector<shapes::Point>>& outline) {
-  QVariantList loops;
-  for (const auto& loop : outline) {
-    QVariantList points;
-    for (const auto& point : loop) {
-      points.push_back(QVariantMap{{"x", point.x}, {"y", point.y}});
-    }
-    // The outer list needs a QVariant, or Qt would join both lists
-    loops.push_back(QVariant(points));
-  }
-  return loops;
+/**
+ * @brief Mass of a price unit in kg
+ */
+double ToKilograms(const QString& unit) {
+  return unit == "g" ? 1e-3 : unit == "ozt" ? 0.0311034768 : 1;
 }
 } // namespace
 
 Backend::Backend(QObject* parent) : QObject(parent) {
+  currency_ = QSettings().value("currency", "EUR").toString();
   LoadDefaultDimensions();
   LoadGrades();
-  Calculate();
+  UpdateShape();
 }
 
 QStringList Backend::GetShapes() const {
@@ -82,7 +79,7 @@ void Backend::SetShapeIndex(int index) {
   LoadFile();
   emit shapeChanged();
   emit fileChanged();
-  Calculate();
+  UpdateShape();
 }
 
 bool Backend::NeedsFile() const {
@@ -92,27 +89,34 @@ bool Backend::NeedsFile() const {
 QString Backend::GetFileName() const { return QFileInfo(file_).fileName(); }
 
 void Backend::chooseFile() {
-  const bool stl = shape_index_ == StlIndex();
   const auto path = QFileDialog::getOpenFileName(
-      nullptr, stl ? "Choose a 3D model" : "Choose a drawing",
-      QFileInfo(file_).path(),
-      stl ? "STL files (*.stl *.STL)" : "DXF files (*.dxf *.DXF)");
+      nullptr, "Choose a 3D model or a drawing",
+      QSettings().value("folder").toString(),
+      "3D models and drawings (*.stl *.STL *.dxf *.DXF)");
   if (!path.isEmpty()) {
+    QSettings().setValue("folder", QFileInfo(path).path());
     SetFile(path);
   }
 }
 
 void Backend::SetFile(const QString& path) {
+  const bool stl = path.endsWith(".stl", Qt::CaseInsensitive);
+  const auto index = stl ? StlIndex() : DxfIndex();
   file_ = path;
+  if (index != shape_index_) {
+    shape_index_ = index;
+    LoadDefaultDimensions();
+    emit shapeChanged();
+  }
   LoadFile();
   emit fileChanged();
-  Calculate();
+  UpdateShape();
 }
 
 void Backend::setFileUnit(double meters) {
   file_unit_ = meters;
   LoadFile();
-  Calculate();
+  UpdateShape();
 }
 
 void Backend::LoadFile() {
@@ -130,7 +134,7 @@ void Backend::LoadFile() {
     const std::filesystem::path path(file_.toStdU16String());
     const units::length::meter_t unit{file_unit_};
     if (shape_index_ == StlIndex()) {
-      model_.emplace(path, unit);
+      model_ = std::make_shared<shapes::StlShape>(path, unit);
     } else {
       section_ = shapes::ReadDxfSection(path, unit);
     }
@@ -154,7 +158,7 @@ void Backend::setDimension(int index, double meters) {
     return;
   }
   dimensions_[index] = meters;
-  Calculate();
+  UpdateShape();
 }
 
 QStringList Backend::GetMaterials() const {
@@ -175,6 +179,7 @@ void Backend::SetMaterialIndex(int index) {
   LoadGrades();
   emit materialChanged();
   emit gradeChanged();
+  emit priceChanged();
   Calculate();
 }
 
@@ -193,6 +198,7 @@ void Backend::SetGradeIndex(int index) {
   }
   grade_index_ = index;
   emit gradeChanged();
+  emit priceChanged();
   Calculate();
 }
 
@@ -212,15 +218,87 @@ void Backend::LoadGrades() {
       materials::MaterialFamilies().at(material_index_));
 }
 
-void Backend::AddProperties(const core::interface::Object& object,
-                            const core::shapes::Shape& shape) {
-  result_["mass"] = object.GetMass().to<double>();
-  result_["volume"] = shape.GetVolume().to<double>();
-  result_["surfaceArea"] = shape.GetSurfaceArea().to<double>();
+const materials::Material& Backend::GetMaterial() const {
+  return grades_.at(grade_index_);
+}
+
+QString Backend::GetPriceKey() const {
+  const auto& material = GetMaterial();
+  auto key = "prices/" + currency_ + "/" + ToQString(material.family);
+  if (!material.fineness) {
+    // A slash would start a new group in the settings
+    key += "/" + ToQString(material.grade).replace('/', '-');
+  }
+  return key;
+}
+
+void Backend::SetCurrency(const QString& currency) {
+  if (currency == currency_) {
+    return;
+  }
+  currency_ = currency;
+  QSettings().setValue("currency", currency);
+  emit priceChanged();
+  Calculate();
+}
+
+QString Backend::GetPriceUnit() const {
+  return GetMaterial().fineness
+             ? QSettings().value("price_unit_precious", "g").toString()
+             : QSettings().value("price_unit", "kg").toString();
+}
+
+void Backend::SetPriceUnit(const QString& unit) {
+  if (unit == GetPriceUnit()) {
+    return;
+  }
+  QSettings().setValue(
+      GetMaterial().fineness ? "price_unit_precious" : "price_unit", unit);
+  emit priceChanged();
+}
+
+double Backend::GetPrice() const {
+  return QSettings().value(GetPriceKey(), 0).toDouble() *
+         ToKilograms(GetPriceUnit());
+}
+
+void Backend::setPrice(double price) {
+  if (std::isfinite(price) && price > 0) {
+    QSettings().setValue(GetPriceKey(), price / ToKilograms(GetPriceUnit()));
+  } else {
+    QSettings().remove(GetPriceKey());
+  }
+  Calculate();
+}
+
+void Backend::UpdateShape() {
+  shape_.reset();
+  mesh_.reset();
+  shape_error_ = file_error_;
+  try {
+    if (model_) {
+      mesh_ = MakeMesh(*model_);
+      shape_ = model_;
+    } else if (shape_error_.isEmpty()) {
+      const std::vector<units::length::meter_t> dimensions(dimensions_.begin(),
+                                                           dimensions_.end());
+      const std::shared_ptr<shapes::ExtrudedShape> shape =
+          section_ ? std::make_unique<shapes::ExtrudedShape>(*section_,
+                                                             dimensions.back())
+                   : shapes::CreateShape(shapes::ShapeTypes().at(shape_index_),
+                                         dimensions);
+      mesh_ = MakeMesh(*shape);
+      shape_ = shape;
+    }
+  } catch (const std::exception& error) {
+    shape_error_ = QString::fromUtf8(error.what());
+  }
+  emit meshChanged();
+  Calculate();
 }
 
 void Backend::Calculate() {
-  const auto& material = grades_.at(grade_index_);
+  const auto& material = GetMaterial();
   result_.clear();
   result_["density"] = material.density.to<double>();
   if (material.melting_point) {
@@ -237,35 +315,39 @@ void Backend::Calculate() {
   }
   result_["source"] = ToQString(material.source);
 
-  if (!file_error_.isEmpty()) {
-    result_["error"] = file_error_;
+  if (material.fineness) {
+    result_["fineness"] = *material.fineness;
+  }
+  if (!shape_) {
+    result_["error"] = shape_error_;
     emit resultChanged();
     return;
   }
-  try {
-    if (model_) {
-      QVariantList size;
-      for (const auto& side : model_->GetSize()) {
-        size.push_back(side.to<double>());
-      }
-      result_["size"] = size;
-      AddProperties(core::interface::Object(*model_, material), *model_);
-    } else {
-      const std::vector<units::length::meter_t> dimensions(dimensions_.begin(),
-                                                           dimensions_.end());
-      const auto shape =
-          section_ ? std::make_unique<shapes::ExtrudedShape>(*section_,
-                                                             dimensions.back())
-                   : shapes::CreateShape(shapes::ShapeTypes().at(shape_index_),
-                                         dimensions);
-      const core::interface::Object object(*shape, material);
-      AddProperties(object, *shape);
-      result_["massPerLength"] = object.GetMassPerLength()->to<double>();
-      result_["outline"] = ToVariant(shape->GetSection().outline);
-      result_["length"] = shape->GetLength().to<double>();
-    }
-  } catch (const std::exception& error) {
-    result_["error"] = QString::fromUtf8(error.what());
+
+  const core::interface::Object object(*shape_, material);
+  const auto mass = object.GetMass().to<double>();
+  result_["mass"] = mass;
+  result_["volume"] = shape_->GetVolume().to<double>();
+  result_["surfaceArea"] = shape_->GetSurfaceArea().to<double>();
+  if (const auto mass_per_length = object.GetMassPerLength()) {
+    result_["massPerLength"] = mass_per_length->to<double>();
+  }
+  // Only the pure metal has a value in precious metals
+  const auto paid_mass = mass * material.fineness.value_or(1);
+  if (material.fineness) {
+    result_["pureMass"] = paid_mass;
+  }
+  if (const auto price = QSettings().value(GetPriceKey(), 0).toDouble();
+      price > 0) {
+    result_["cost"] = paid_mass * price;
+  }
+  // The 3D view turns STL models, so use the axes of the file for them
+  result_["size"] =
+      QVariantList{mesh_->size[0], mesh_->size[1], mesh_->size[2]};
+  if (model_) {
+    const auto& size = model_->GetSize();
+    result_["size"] = QVariantList{size[0].to<double>(), size[1].to<double>(),
+                                   size[2].to<double>()};
   }
   emit resultChanged();
 }

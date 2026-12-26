@@ -35,6 +35,7 @@
 #include <iostream>              // for std::cout
 
 #include "hexametric/hexametric-gui/backend.h"          // for Backend
+#include "hexametric/hexametric-gui/part_item.h"        // for PartItem
 #include "hexametric/hexametric-gui/software_version.h" // for GetVersion
 
 namespace {
@@ -49,12 +50,16 @@ int main(int argc, char** argv) {
   }
   QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
   QApplication app(argc, argv);
+  // Names the file with the settings
+  QApplication::setOrganizationName("HexaMetric");
+  QApplication::setApplicationName("hexametric-gui");
   // Lets the desktop find the name and icon in hexametric.desktop
   QApplication::setDesktopFileName("hexametric");
 
   std::cout << hexametric::base::GetVersion() << std::endl;
   std::cout << hexametric::gui::GetVersion() << std::endl;
 
+  qmlRegisterType<hexametric::gui::PartItem>("HexaMetric", 1, 0, "PartItem");
   hexametric::gui::Backend hexametric_backend;
 
   QQmlApplicationEngine app_engine;

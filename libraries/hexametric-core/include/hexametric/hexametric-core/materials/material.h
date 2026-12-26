@@ -33,6 +33,8 @@ struct Material {
   std::optional<units::pressure::pascal_t> elastic_modulus;
   // ! Where the values come from.
   std::string_view source;
+  // ! Part of pure metal by mass, only for precious metals. 18k gold has 0.75.
+  std::optional<double> fineness;
 };
 
 /**

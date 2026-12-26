@@ -50,6 +50,14 @@ if(BUILD_TESTS)
   add_cli_test(stl_target_mass "doesn't work with STL" --file ${FILES}/tetrahedron.stl --target-mass 1 ${ALUMINIUM})
   add_cli_test(missing_file "Can't open none.stl" --file none.stl ${ALUMINIUM})
 
+  # (40 * 20 - pi * 5^2) * 1 mm^3 of 18k gold are 11.1826 g, 75 % of it is pure
+  set(GOLD_PLATE --file ${FILES}/plate.dxf --thickness 1 --material gold --grade 18k-yellow)
+  add_cli_test(gold "Pure metal +8\\.38697 g\nCost +838\\.70\n" ${GOLD_PLATE} --price-per-g 100)
+  add_cli_test(troy_ounce "Cost +1078\\.59\n" ${GOLD_PLATE} --price-per-ozt 4000)
+  add_cli_test(steel_cost "Mass +15\\.7 kg.*Cost +23\\.55\n" --shape square-bar --side 100 --length 200
+    --material steel --grade a36 --price-per-kg 1.5)
+  add_cli_test(two_prices "only one price" ${GOLD_PLATE} --price-per-g 1 --price-per-kg 1)
+
   # PASS_REGULAR_EXPRESSION ignores the exit code, so check it separately
   add_test(NAME cli.fails_on_error COMMAND ${PROJECT_NAME} --shape blob)
   set_tests_properties(cli.fails_on_error PROPERTIES WILL_FAIL TRUE)

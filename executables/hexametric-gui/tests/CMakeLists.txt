@@ -5,6 +5,7 @@ include(GoogleTest)
 add_executable(backend_test
   ../include/hexametric/hexametric-gui/backend.h
   ../src/backend.cc
+  ../src/mesh.cc
   backend_test.cc
 )
 
