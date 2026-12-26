@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Cross-sections from DXF drawings.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #include "hexametric/hexametric-core/shapes/dxf_section.h" // for ReadDxfSection

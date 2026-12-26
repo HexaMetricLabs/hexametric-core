@@ -16,6 +16,6 @@ T.ScrollBar {
   contentItem: Rectangle {
     implicitWidth: 6
     radius: 3
-    color: root.pressed || root.hovered ? Theme.controlBorderHover : Theme.controlBorder
+    color: root.pressed || root.hovered ? Theme.outline : Theme.outlineVariant
   }
 }

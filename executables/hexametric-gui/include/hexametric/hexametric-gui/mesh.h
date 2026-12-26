@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Triangles and edges to draw a shape in 3D.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #ifndef HEXAMETRIC_GUI_MESH_H_
@@ -24,6 +24,8 @@ struct Mesh {
   std::vector<float> triangles;
   // ! Position and normal for both ends of each visible edge.
   std::vector<float> edges;
+  // ! Like edges, plus lines that show the form of round faces.
+  std::vector<float> wireframe;
   // ! Real size along x, y and z in meters.
   std::array<double, 3> size{};
   // ! Directions of the x, y and z axis of the part.

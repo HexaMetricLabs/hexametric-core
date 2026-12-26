@@ -13,13 +13,16 @@ Item {
   // Common value in SI units, shown as an example in an empty field
   property real example: NaN
   property string name
+  // Largest value in SI units
+  property real maximum: Infinity
 
   // NaN if the field is empty or invalid. Use setValue to change it.
   property real value: NaN
   readonly property bool empty: field.text.trim() === ""
   readonly property bool invalid: !empty && !(value > 0)
   readonly property string error: !invalid || !showError
-    ? "" : field.text.indexOf(",") >= 0 ? "Use a point for decimals, such as 12.5" : "Enter a number above 0"
+    ? "" : field.text.indexOf(",") >= 0 ? "Use a point for decimals, such as 12.5"
+      : maximum < Infinity ? "Enter a number above 0, up to " + toText(maximum) : "Enter a number above 0"
 
   // Don't complain while the user is still typing, for example "0.5"
   property bool showError: false
@@ -42,7 +45,7 @@ Item {
       return NaN
     }
     var number = Number(text) * factor
-    return number > 0 && isFinite(number) ? number : NaN
+    return number > 0 && isFinite(number) && number <= maximum ? number : NaN
   }
 
   width: parent ? parent.width : 0
@@ -58,15 +61,15 @@ Item {
     id: field
     width: parent.width
     height: Theme.controlHeight
-    leftPadding: 8
-    rightPadding: suffixLabel.text ? suffixLabel.width + 14 : 8
+    leftPadding: Theme.controlPadding
+    rightPadding: suffixLabel.text ? suffixLabel.width + 16 : 10
     horizontalAlignment: TextInput.AlignRight
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
     hoverEnabled: true
     color: root.invalid && root.showError ? Theme.error : enabled ? Theme.text : Theme.textDisabled
-    selectionColor: Theme.accentFill
-    selectedTextColor: Theme.textOnAccent
+    selectionColor: Theme.primaryContainer
+    selectedTextColor: Theme.textOnPrimaryContainer
     font.pixelSize: Theme.fontBody
     inputMethodHints: Qt.ImhFormattedNumbersOnly
     Accessible.name: root.name
@@ -92,14 +95,9 @@ Item {
       onTriggered: root.showError = true
     }
 
-    background: Rectangle {
-      radius: Theme.radius
-      color: field.enabled ? Theme.field : "transparent"
-      border.width: field.activeFocus ? 2 : 1
-      border.color: root.invalid && root.showError
-        ? Theme.error : field.activeFocus
-          ? Theme.accent : !field.enabled
-            ? Theme.separator : field.hovered ? Theme.controlBorderHover : Theme.controlBorder
+    background: FieldFrame {
+      control: field
+      invalid: root.invalid && root.showError
     }
 
     Text {
@@ -112,17 +110,16 @@ Item {
       text: "e.g. " + Number((root.example / root.factor).toPrecision(2))
       color: Theme.textMuted
       font.pixelSize: Theme.fontBody
-      font.italic: true
       elide: Text.ElideRight
     }
 
     Text {
       id: suffixLabel
       anchors.right: parent.right
-      anchors.rightMargin: 8
+      anchors.rightMargin: Theme.controlPadding
       anchors.verticalCenter: parent.verticalCenter
       text: root.suffix
-      color: Theme.textSecondary
+      color: field.enabled ? Theme.textSecondary : Theme.textDisabled
       font.pixelSize: Theme.fontBody
     }
   }

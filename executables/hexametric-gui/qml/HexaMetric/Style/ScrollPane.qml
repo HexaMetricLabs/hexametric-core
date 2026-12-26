@@ -3,7 +3,7 @@ import QtQuick.Window 2.15
 import QtQuick.Templates 2.15 as T
 
 /**
-* Column that scrolls if it is higher than the available space
+* Column of sections that scrolls if it is higher than the available space
 */
 Flickable {
   id: root
@@ -20,7 +20,7 @@ Flickable {
   }
 
   clip: true
-  contentHeight: column.height + 2 * Theme.spacingLarge
+  contentHeight: column.height + 2 * Theme.spacing
   boundsBehavior: Flickable.StopAtBounds
   interactive: contentHeight > height
 
@@ -29,9 +29,8 @@ Flickable {
   Column {
     id: column
     x: Theme.spacingLarge
-    y: Theme.spacingLarge
+    y: Theme.spacing
     width: root.width - 2 * Theme.spacingLarge
-    spacing: Theme.spacing
   }
 
   // Follow the keyboard focus

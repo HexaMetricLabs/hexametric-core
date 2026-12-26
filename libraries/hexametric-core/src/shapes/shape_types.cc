@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief The shapes that are defined by their dimensions.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #include "hexametric/hexametric-core/shapes/shape_types.h" // for ShapeType
@@ -141,6 +141,18 @@ Section Pipe(const Values& v) {
                      {EllipseLoop(outer, outer), EllipseLoop(inner, inner)});
 }
 
+Section RectangularTube(const Values& v) {
+  const double width = v[0], height = v[1], wall = v[2];
+  const double inner_width = width - 2 * wall;
+  const double inner_height = height - 2 * wall;
+  Require(inner_width > 0 && inner_height > 0,
+          "Wall must be less than half of both sides");
+  return MakeSection(
+      2 * wall * (width + height - 2 * wall),
+      2 * (width + height + inner_width + inner_height),
+      {Rectangle(width, height), Rectangle(inner_width, inner_height)});
+}
+
 Section SquareBar(const Values& v) {
   return MakeSection(v[0] * v[0], 4 * v[0], {Rectangle(v[0], v[0])});
 }
@@ -204,6 +216,12 @@ const std::vector<ShapeType>& ShapeTypes() {
         {"Wall", millimeter_t{3}},
         kLength},
        Pipe},
+      {"Rectangular tube",
+       {{"Width", millimeter_t{60}},
+        {"Height", millimeter_t{40}},
+        {"Wall", millimeter_t{3}},
+        kLength},
+       RectangularTube},
       {"Sheet",
        {{"Width", millimeter_t{100}}, {"Thickness", millimeter_t{2}}, kLength},
        FlatBar},

@@ -15,7 +15,7 @@ Item {
   Text {
     id: nameLabel
     height: Theme.controlHeight
-    width: 100
+    width: Theme.labelWidth
     verticalAlignment: Text.AlignVCenter
     color: root.enabled ? Theme.textSecondary : Theme.textDisabled
     font.pixelSize: Theme.fontBody

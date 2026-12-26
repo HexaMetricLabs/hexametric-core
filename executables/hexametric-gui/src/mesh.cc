@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Triangles and edges to draw a shape in 3D.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #include "hexametric/hexametric-gui/mesh.h" // for Mesh
@@ -21,6 +21,8 @@ using Vector = std::array<double, 3>;
 
 // ! Edges with a sharper angle than this are drawn, others look rounded.
 constexpr double kSharpCosine = 0.94; // 20 degrees
+// ! Angle between the lines on round faces in the wireframe.
+constexpr double kWireAngle = 0.26; // 15 degrees
 
 Vector Normal(const Vector& a, const Vector& b, const Vector& c) {
   const Vector u{b[0] - a[0], b[1] - a[1], b[2] - a[2]};
@@ -58,6 +60,15 @@ class Builder {
   void AddEdge(const Vector& from, const Vector& to) {
     Add(mesh_->edges, from, {});
     Add(mesh_->edges, to, {});
+    AddWire(from, to);
+  }
+
+  /**
+   * @brief Add a line that is only visible in the wireframe
+   */
+  void AddWire(const Vector& from, const Vector& to) {
+    Add(mesh_->wireframe, from, {});
+    Add(mesh_->wireframe, to, {});
   }
 
   void SetAxes(const std::array<std::array<float, 3>, 3>& axes) {
@@ -204,6 +215,7 @@ void AddSides(const Loops& loops, double half, Builder& builder) {
     // Normals at the start and the end of each line, smooth at blunt corners
     auto starts = normals;
     auto ends = normals;
+    double turned = 0;
     for (std::size_t i = 0; i < count; ++i) {
       const auto previous = (i + count - 1) % count;
       const auto& n = normals[previous];
@@ -211,7 +223,15 @@ void AddSides(const Loops& loops, double half, Builder& builder) {
       if (n[0] * m[0] + n[1] * m[1] < kSharpCosine) {
         builder.AddEdge({loop[i].x, loop[i].y, -half},
                         {loop[i].x, loop[i].y, half});
+        turned = 0;
         continue;
+      }
+      turned +=
+          std::abs(std::asin(std::clamp(n[0] * m[1] - n[1] * m[0], -1.0, 1.0)));
+      if (turned >= kWireAngle) {
+        builder.AddWire({loop[i].x, loop[i].y, -half},
+                        {loop[i].x, loop[i].y, half});
+        turned = 0;
       }
       const auto length = std::hypot(n[0] + m[0], n[1] + m[1]);
       starts[i] = {(n[0] + m[0]) / length, (n[1] + m[1]) / length, 0};
@@ -295,6 +315,8 @@ MeshPointer MakeMesh(const core::shapes::StlShape& shape) {
               a.normal[2] * b.normal[2] <
           kSharpCosine) {
         builder.AddEdge(a.from, a.to);
+      } else {
+        builder.AddWire(a.from, a.to);
       }
       ++i;
     }

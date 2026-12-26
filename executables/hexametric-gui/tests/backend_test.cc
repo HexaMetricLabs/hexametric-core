@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Tests for the GUI backend.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #include "hexametric/hexametric-gui/backend.h" // for Backend
@@ -11,9 +11,11 @@
 #include <gtest/gtest.h> // for TEST, EXPECT_*
 
 #include <QCoreApplication> // for QCoreApplication
+#include <QElapsedTimer>    // for QElapsedTimer
 #include <QFile>            // for QFile
 #include <QSettings>        // for QSettings
 #include <QTemporaryDir>    // for QTemporaryDir
+#include <QUrl>             // for QUrl
 #include <QVector3D>        // for QVector3D
 #include <cmath>            // for std::pow
 #include <limits>           // for std::numeric_limits
@@ -55,8 +57,24 @@ void ExpectEmpty(const Backend& backend) {
   EXPECT_EQ(backend.GetPrice(), 0);
   EXPECT_EQ(backend.GetGeometryState(), "empty");
   EXPECT_EQ(backend.GetNextStep(),
-            "Select a shape or open a supported geometry file to get started.");
+            "Select a shape, or an STL or DXF file, to get started.");
 }
+
+/**
+ * @brief Keeps the tests away from the settings of the user
+ */
+class TemporarySettings {
+ public:
+  explicit TemporarySettings(const char* name) {
+    QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope,
+                       folder_.path());
+    QCoreApplication::setOrganizationName("HexaMetricTest");
+    QCoreApplication::setApplicationName(name);
+  }
+
+ private:
+  QTemporaryDir folder_;
+};
 
 TEST(BackendTest, StartsEmpty) {
   Backend backend;
@@ -170,7 +188,7 @@ TEST(BackendTest, EveryShapeAndGradeWorks) {
       ++grades;
     }
   }
-  EXPECT_EQ(grades, 115);
+  EXPECT_EQ(grades, 209);
 }
 
 TEST(BackendTest, ExplainsInvalidDimensions) {
@@ -206,6 +224,7 @@ TEST(BackendTest, ExplainsInvalidDimensions) {
 }
 
 TEST(BackendTest, ReadsFiles) {
+  const TemporarySettings settings("files_test");
   const QTemporaryDir folder;
   const auto write = [&folder](const char* name, const QByteArray& data) {
     QFile file(folder.filePath(name));
@@ -232,6 +251,8 @@ TEST(BackendTest, ReadsFiles) {
   EXPECT_FALSE(backend.GetResult().contains("massPerLength"));
   EXPECT_NEAR(backend.GetSize().at(2).toDouble(), 0.03, 1e-9);
   EXPECT_FALSE(backend.FileHasUnit());
+  EXPECT_EQ(backend.GetFileInfo()["format"], "STL");
+  EXPECT_EQ(backend.GetFileInfo()["triangles"], 4);
   backend.setFileUnit(1e-2);
   EXPECT_NEAR(backend.GetResult()["mass"].toDouble(), 2700e-3 / 2, 1e-9);
 
@@ -257,6 +278,8 @@ TEST(BackendTest, ReadsFiles) {
                         "20\n0\n40\n1\n0\nENDSEC\n0\nEOF\n"));
   EXPECT_TRUE(backend.FileHasUnit());
   EXPECT_NEAR(backend.GetFileUnit(), 0.0254, 1e-12);
+  EXPECT_EQ(backend.GetFileInfo()["format"], "DXF");
+  EXPECT_EQ(backend.GetFileInfo()["outlines"], 1);
   // A file selects its shape
   backend.SetFile(folder.filePath("part ü.stl"));
   EXPECT_EQ(backend.GetShapes().at(backend.GetShapeIndex()), "STL file");
@@ -267,6 +290,7 @@ TEST(BackendTest, ReadsFiles) {
   backend.SetFile(folder.filePath("missing.dxf"));
   EXPECT_EQ(backend.GetGeometryState(), "invalid");
   EXPECT_TRUE(backend.GetFileError().startsWith("Can't open"));
+  EXPECT_TRUE(backend.GetFileInfo().isEmpty());
   EXPECT_TRUE(backend.GetResult().isEmpty());
   EXPECT_FALSE(backend.GetMesh());
   backend.SetFile(write("part.step", "ISO-10303-21;"));
@@ -278,13 +302,60 @@ TEST(BackendTest, ReadsFiles) {
   EXPECT_EQ(backend.GetGeometryState(), "incomplete");
 }
 
-TEST(BackendTest, CalculatesCost) {
-  // Don't touch the settings of the user
+TEST(BackendTest, LoadsFilesInTheBackground) {
+  const TemporarySettings settings("background_test");
+  int argc = 0;
+  const QCoreApplication app(argc, nullptr);
   const QTemporaryDir folder;
-  QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope,
-                     folder.path());
-  QCoreApplication::setOrganizationName("HexaMetricTest");
-  QCoreApplication::setApplicationName("backend_test");
+  const auto path = folder.filePath("circle.dxf");
+  QFile file(path);
+  file.open(QIODevice::WriteOnly);
+  file.write(
+      "0\nSECTION\n2\nENTITIES\n0\nCIRCLE\n10\n0\n20\n0\n40\n10\n0\n"
+      "ENDSEC\n0\nEOF\n");
+  file.close();
+  const auto finish = [](const Backend& backend) {
+    QElapsedTimer timer;
+    timer.start();
+    while (backend.GetGeometryState() == "loading" && timer.elapsed() < 5000) {
+      QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    }
+  };
+
+  Backend backend;
+  backend.openFile(QUrl("https://example.com/part.dxf"));
+  EXPECT_EQ(backend.GetGeometryState(), "empty");
+  backend.openFile(QUrl::fromLocalFile(path));
+  EXPECT_EQ(backend.GetGeometryState(), "loading");
+  EXPECT_EQ(backend.GetNextStep(), "Loading circle.dxf…");
+  EXPECT_FALSE(backend.GetMesh());
+  finish(backend);
+  EXPECT_EQ(backend.GetGeometryState(), "incomplete");
+  EXPECT_EQ(backend.GetNextStep(), "Enter the thickness.");
+
+  // Something else that is selected meanwhile stays selected
+  backend.openFile(QUrl::fromLocalFile(path));
+  backend.SetShapeIndex(0);
+  EXPECT_EQ(backend.GetGeometryState(), "incomplete");
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < 200) {
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  }
+  EXPECT_EQ(backend.GetShapeIndex(), 0);
+  EXPECT_TRUE(backend.GetFileInfo().isEmpty());
+
+  backend.openFile(QUrl::fromLocalFile(folder.filePath("missing.stl")));
+  finish(backend);
+  EXPECT_EQ(backend.GetGeometryState(), "invalid");
+
+  // It is safe to quit while a file is loading
+  Backend closed;
+  closed.openFile(QUrl::fromLocalFile(path));
+}
+
+TEST(BackendTest, CalculatesCost) {
+  const TemporarySettings settings("backend_test");
 
   Backend backend;
   // 1 cm^3 of 18k gold
@@ -325,6 +396,118 @@ TEST(BackendTest, CalculatesCost) {
   EXPECT_FALSE(restarted.GetResult().contains("cost"));
 }
 
+TEST(BackendTest, KeepsPricesOfRenamedGrades) {
+  const TemporarySettings settings("renamed_test");
+  // Stored by a version that listed these grades twice
+  QSettings().setValue("prices/EUR/Steel/4140", 3);
+  QSettings().setValue("prices/EUR/Titanium/6Al-4V", 40);
+
+  Backend backend;
+  Select(backend, "Square bar", "Titanium", "Grade 5");
+  EXPECT_EQ(backend.GetPrice(), 40);
+  Select(backend, "Square bar", "Alloy steel", "4140");
+  EXPECT_EQ(backend.GetPrice(), 3);
+  backend.setPrice(4);
+  EXPECT_EQ(backend.GetPrice(), 4);
+  EXPECT_FALSE(QSettings().contains("prices/EUR/Steel/4140"));
+  backend.setPrice(0);
+  EXPECT_EQ(backend.GetPrice(), 0);
+}
+
+TEST(BackendTest, UsesCustomDensity) {
+  Backend backend;
+  backend.SetShapeIndex(backend.GetShapes().indexOf("Square bar"));
+  backend.setDimension(0, 0.1);
+  backend.setDimension(1, 1);
+  backend.SetMaterialIndex(backend.GetMaterials().indexOf("Custom density"));
+  EXPECT_TRUE(backend.IsCustomMaterial());
+  EXPECT_TRUE(backend.GetGrades().isEmpty());
+  EXPECT_EQ(backend.GetNextStep(), "Enter the density.");
+  backend.setDensity(1234);
+  EXPECT_EQ(backend.GetNextStep(), "");
+  EXPECT_NEAR(backend.GetResult()["mass"].toDouble(), 12.34, 1e-9);
+  for (const double invalid : {0.0, -1.0, std::nan("")}) {
+    backend.setDensity(invalid);
+    EXPECT_TRUE(backend.GetResult().isEmpty());
+  }
+  backend.setDensity(1234);
+  backend.SetMaterialIndex(0);
+  EXPECT_FALSE(backend.IsCustomMaterial());
+  EXPECT_TRUE(backend.GetResult().isEmpty());
+  backend.reset();
+  ExpectEmpty(backend);
+  EXPECT_TRUE(std::isnan(backend.GetDensity()));
+}
+
+TEST(BackendTest, SearchesMaterials) {
+  Backend backend;
+  EXPECT_TRUE(backend.searchMaterials("").isEmpty());
+  const auto found = backend.searchMaterials("1.4404");
+  ASSERT_EQ(found.size(), 1);
+  const auto entry = found[0].toMap();
+  EXPECT_EQ(entry["grade"], "316L");
+  EXPECT_EQ(entry["family"], "Stainless steel");
+  EXPECT_TRUE(entry["aliases"].toString().contains("1.4404"));
+  EXPECT_GT(entry["density"].toDouble(), 0);
+  backend.SetMaterialIndex(entry["materialIndex"].toInt());
+  backend.SetGradeIndex(entry["gradeIndex"].toInt());
+  EXPECT_EQ(backend.GetMaterialProperties()["grade"], "316L");
+}
+
+TEST(BackendTest, ListsMaterials) {
+  Backend backend;
+  const auto all = backend.listMaterials(-1);
+  EXPECT_EQ(all.size(), 209);
+  int sum = 0;
+  for (int family = 0; family < backend.GetMaterials().size(); ++family) {
+    sum += backend.listMaterials(family).size();
+  }
+  EXPECT_EQ(sum, all.size());
+  // The indices select the same grade
+  for (const auto& item : all) {
+    const auto entry = item.toMap();
+    backend.SetMaterialIndex(entry["materialIndex"].toInt());
+    backend.SetGradeIndex(entry["gradeIndex"].toInt());
+    const auto material = backend.GetMaterialProperties();
+    EXPECT_EQ(material["family"], entry["family"]);
+    EXPECT_EQ(material["grade"], entry["grade"]);
+    EXPECT_EQ(material["density"], entry["density"]);
+  }
+}
+
+TEST(BackendTest, EstimatesPrintedMass) {
+  Backend backend;
+  Select(backend, "Square bar", "Plastic", "PLA");
+  backend.setDimension(0, 0.02);
+  backend.setDimension(1, 0.02);
+  EXPECT_TRUE(backend.IsPrintable());
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.setPrintInfill(0.2);
+  backend.setPrintShell(1e-3);
+  EXPECT_NEAR(backend.GetResult()["mass"].toDouble(), 0.00992, 1e-12);
+  EXPECT_NEAR(backend.GetResult()["printedMass"].toDouble(), 0.0043648, 1e-12);
+  // Not valid
+  backend.setPrintInfill(1.5);
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.setPrintInfill(0.2);
+  backend.setPrintShell(0);
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.setPrintShell(1e-3);
+
+  Select(backend, "Square bar", "Steel", "A36");
+  EXPECT_FALSE(backend.IsPrintable());
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.SetMaterialIndex(backend.GetMaterials().indexOf("Custom density"));
+  backend.setDensity(1240);
+  backend.setDimension(0, 0.02);
+  backend.setDimension(1, 0.02);
+  EXPECT_TRUE(backend.GetResult().contains("mass"));
+  EXPECT_FALSE(backend.IsPrintable());
+  EXPECT_FALSE(backend.GetResult().contains("printedMass"));
+  backend.reset();
+  EXPECT_TRUE(std::isnan(backend.GetPrintInfill()));
+}
+
 /**
  * @brief Volume and surface area that the triangles of a mesh enclose, in SI
  * units. The volume is only right if all triangles face outwards.
@@ -363,6 +546,22 @@ TEST(MeshTest, MatchesEveryShape) {
     EXPECT_NEAR(volume / result["volume"].toDouble(), 1, 2e-3);
     EXPECT_NEAR(area / result["surfaceArea"].toDouble(), 1, 2e-3);
   }
+}
+
+TEST(MeshTest, ShowsRoundFacesInTheWireframe) {
+  Backend backend;
+  const auto select = [&backend](const char* shape) {
+    backend.SetShapeIndex(backend.GetShapes().indexOf(shape));
+    EnterExamples(backend);
+    return backend.GetMesh();
+  };
+  // The edges of a bar are complete, but a cylinder has none along its length
+  const auto bar = select("Square bar");
+  EXPECT_EQ(bar->wireframe, bar->edges);
+  const auto cylinder = select("Cylinder");
+  const auto lines = (cylinder->wireframe.size() - cylinder->edges.size()) / 12;
+  EXPECT_GE(lines, 12);
+  EXPECT_LE(lines, 24);
 }
 
 TEST(BackendTest, IgnoresOutOfRangeValues) {

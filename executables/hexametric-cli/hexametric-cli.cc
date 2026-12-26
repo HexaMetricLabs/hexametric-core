@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Command line application to calculate the properties of a part.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #include <cctype>     // for std::tolower
@@ -33,6 +33,7 @@ namespace base = hexametric::base;
 namespace materials = hexametric::core::materials;
 namespace shapes = hexametric::core::shapes;
 using hexametric::core::interface::Object;
+using hexametric::core::interface::PrintSettings;
 using units::length::meter_t;
 
 constexpr auto kUsage =
@@ -50,12 +51,18 @@ Options:
   --file PATH         Closed 3D model (.stl), or the outline of a cross-section
                       (.dxf, holes are cut out) that needs a --thickness
   --material NAME     Material, see --list
-  --grade NAME        Grade of the material, see --list
+  --grade NAME        Grade of the material, see --list. UNS and EN numbers and
+                      common names work too
+  --density N         Density in kg/m^3, instead of --material and --grade
   --unit UNIT         Unit of all lengths: mm (default), cm, m or in. A unit that
                       is stored in a DXF file comes first
   --price-per-g N     Calculate the cost. Also --price-per-kg or --price-per-ozt
                       (troy ounce). For gold, silver, platinum and palladium,
                       this is the price of the pure metal
+  --infill PERCENT    Estimate the mass of a 3D printed plastic part, without
+                      supports
+  --shell VALUE       Thickness of the solid walls, top and bottom of a 3D
+                      printed part, 1.2 mm by default
   --target-mass KG    Calculate the length that gives this mass
   --list              Show all shapes with their dimensions, and all materials
   --version           Show the version
@@ -167,7 +174,16 @@ void PrintLists() {
   for (const auto& family : materials::MaterialFamilies()) {
     std::cout << "  " << OptionName(family) << '\n';
     for (const auto& material : materials::MaterialsInFamily(family)) {
-      std::cout << "    " << OptionName(material.grade) << '\n';
+      std::cout << "    " << OptionName(material.grade);
+      const char* separator = " (";
+      for (const auto& alias : material.aliases) {
+        // Names with a family only keep old commands working
+        if (alias.find('/') == std::string_view::npos) {
+          std::cout << separator << alias;
+          separator = ", ";
+        }
+      }
+      std::cout << (*separator == ',' ? ")\n" : "\n");
     }
   }
 }
@@ -219,11 +235,50 @@ void PrintCost(double mass, const materials::Material& material,
   }
 }
 
+/**
+ * @brief Take the density or the name of the material
+ */
+materials::Material TakeMaterial(Options& options) {
+  if (!Has(options, "density")) {
+    const auto family = Take(options, "material");
+    return materials::FindMaterial(family, Take(options, "grade"));
+  }
+  if (Has(options, "material") || Has(options, "grade")) {
+    throw std::invalid_argument(
+        "Use either --density or --material and --grade, not both");
+  }
+  return materials::CustomMaterial(units::density::kilograms_per_cubic_meter_t{
+      TakeNumber(options, "density")});
+}
+
+/**
+ * @brief Take the settings for a 3D printed part, if there are any
+ */
+std::optional<PrintSettings> TakePrintSettings(Options& options,
+                                               const LengthUnit& unit) {
+  if (!Has(options, "infill")) {
+    if (Has(options, "shell")) {
+      throw std::invalid_argument("--shell needs --infill");
+    }
+    return std::nullopt;
+  }
+  if (Has(options, "target-mass")) {
+    throw std::invalid_argument("--target-mass doesn't work with --infill");
+  }
+  PrintSettings settings;
+  settings.infill = TakeNumber(options, "infill") / 100;
+  if (Has(options, "shell")) {
+    settings.shell = meter_t{TakeNumber(options, "shell") * unit.meters};
+  }
+  return settings;
+}
+
 void PrintPart(const shapes::Shape& shape, const materials::Material& material,
                const LengthUnit& unit, bool only_section) {
   const Object object(shape, material);
-  PrintText("Material",
-            std::string(material.family) + " " + std::string(material.grade));
+  PrintText("Material", std::string(material.family) +
+                            (material.grade.empty() ? "" : " ") +
+                            std::string(material.grade));
   if (!only_section) {
     PrintRow("Mass", object.GetMass().to<double>(), "kg");
     PrintRow("Volume",
@@ -241,6 +296,10 @@ void PrintPart(const shapes::Shape& shape, const materials::Material& material,
   if (material.melting_point) {
     PrintRow("Melting starts at",
              std::round(material.melting_point->to<double>() - 273.15), "C");
+  }
+  if (material.glass_transition) {
+    PrintRow("Glass transition",
+             std::round(material.glass_transition->to<double>() - 273.15), "C");
   }
   if (material.poissons_ratio) {
     PrintRow("Poisson's ratio", *material.poissons_ratio, "");
@@ -328,9 +387,11 @@ void Run(Options options) {
   const double target_mass =
       find_length ? TakeNumber(options, "target-mass") : 0;
   const auto price = TakePrice(options);
-  const auto family = Take(options, "material");
-  const auto& material =
-      materials::FindMaterial(family, Take(options, "grade"));
+  const auto print_settings = TakePrintSettings(options, unit);
+  const auto material = TakeMaterial(options);
+  if (print_settings && !materials::IsPrintable(material)) {
+    throw std::invalid_argument("--infill only works with plastics");
+  }
 
   const auto shape = Has(options, "file")
                          ? ReadShape(options, unit, find_length)
@@ -346,9 +407,15 @@ void Run(Options options) {
     PrintRow("Length", length->to<double>() / unit.meters, unit.name);
   }
   PrintPart(*shape, material, unit, find_length);
-  PrintCost(find_length ? target_mass
-                        : Object(*shape, material).GetMass().to<double>(),
-            material, price);
+  double paid_mass = target_mass;
+  if (print_settings) {
+    paid_mass =
+        Object(*shape, material).GetPrintedMass(*print_settings).to<double>();
+    PrintRow("Printed mass", paid_mass, "kg");
+  } else if (!find_length) {
+    paid_mass = Object(*shape, material).GetMass().to<double>();
+  }
+  PrintCost(paid_mass, material, price);
 }
 } // namespace
 

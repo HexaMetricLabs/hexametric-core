@@ -58,6 +58,29 @@ if(BUILD_TESTS)
     --material steel --grade a36 --price-per-kg 1.5)
   add_cli_test(two_prices "only one price" ${GOLD_PLATE} --price-per-g 1 --price-per-kg 1)
 
+  add_cli_test(list_aliases "    pe-hd \\(HDPE\\)\n" --list)
+  add_cli_test(alias "Material +Aluminium 6061\n" --shape square-bar --side 1 --length 1
+    --material aluminum --grade A96061)
+  # Steel 4140 is only listed as an alloy steel, but still works
+  add_cli_test(moved_grade "Material +Alloy steel 4140\n" --shape square-bar --side 1 --length 1
+    --material steel --grade 4140)
+
+  # 20 mm cube: 8 cm^3 with 24 cm^2 * 1 mm of shell and 20 % of the rest
+  set(CUBE --shape square-bar --side 20 --length 20)
+  add_cli_test(density "Material +Custom\nMass +0\\.008 kg" ${CUBE} --density 1000)
+  add_cli_test(density_or_material "either --density or" ${CUBE} --density 1000 --material steel)
+  add_cli_test(invalid_density "Density must be above 0" ${CUBE} --density 0)
+  set(PLA --material plastic --grade pla)
+  add_cli_test(printed "Mass +0\\.00992 kg.*Printed mass +0\\.0043648 kg\nCost +0\\.11\n"
+    ${CUBE} ${PLA} --infill 20 --shell 1 --price-per-kg 25)
+  add_cli_test(printed_default_shell "Printed mass +0\\.004[0-9]+ kg" --unit cm --shape square-bar
+    --side 2 --length 2 ${PLA} --infill 20)
+  add_cli_test(invalid_infill "Infill must be between 0 and 100 %" ${CUBE} ${PLA} --infill 101)
+  add_cli_test(infill_of_steel "--infill only works with plastics" ${CUBE} --material steel --grade a36
+    --infill 20)
+  add_cli_test(infill_of_density "--infill only works with plastics" ${CUBE} --density 1000 --infill 20)
+  add_cli_test(shell_only "--shell needs --infill" ${CUBE} ${PLA} --shell 1)
+
   # PASS_REGULAR_EXPRESSION ignores the exit code, so check it separately
   add_test(NAME cli.fails_on_error COMMAND ${PROJECT_NAME} --shape blob)
   set_tests_properties(cli.fails_on_error PROPERTIES WILL_FAIL TRUE)

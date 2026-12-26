@@ -7,16 +7,17 @@ Item {
   id: root
 
   property alias label: nameLabel.text
-  // Empty if the value isn't known
   property string value
   property string unit
   property bool emphasized: false
 
+  readonly property int unitWidth: 58
+
   width: parent ? parent.width : 0
-  height: emphasized ? 26 : 20
+  height: emphasized ? 28 : 20
 
   Accessible.role: Accessible.StaticText
-  Accessible.name: label + ": " + (value ? value + " " + unit : "not available")
+  Accessible.name: label + ": " + value + " " + unit
 
   Text {
     id: nameLabel
@@ -24,27 +25,27 @@ Item {
     anchors.right: valueLabel.left
     anchors.rightMargin: Theme.spacing
     anchors.baseline: valueLabel.baseline
-    color: Theme.textSecondary
+    color: root.emphasized ? Theme.text : Theme.textSecondary
     font.pixelSize: Theme.fontBody
+    font.weight: root.emphasized ? Font.Medium : Font.Normal
     elide: Text.ElideRight
   }
 
   Text {
     id: valueLabel
     anchors.right: parent.right
-    anchors.rightMargin: root.value ? 58 : 0
+    anchors.rightMargin: root.unitWidth
     anchors.verticalCenter: parent.verticalCenter
-    text: root.value || "Not available"
-    color: root.value ? Theme.text : Theme.textMuted
-    font.pixelSize: root.emphasized && root.value ? Theme.fontResult : Theme.fontBody
-    font.weight: root.emphasized && root.value ? Font.DemiBold : Font.Normal
+    text: root.value
+    color: Theme.text
+    font.pixelSize: root.emphasized ? Theme.fontHeadline : Theme.fontBody
+    font.weight: root.emphasized ? Font.Medium : Font.Normal
   }
 
   Text {
     anchors.left: parent.right
-    anchors.leftMargin: -52
+    anchors.leftMargin: 6 - root.unitWidth
     anchors.baseline: valueLabel.baseline
-    visible: root.value !== ""
     text: root.unit
     color: Theme.textSecondary
     font.pixelSize: Theme.fontBody

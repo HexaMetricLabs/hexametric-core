@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Materials and their physical properties.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #ifndef HEXAMETRIC_CORE_MATERIALS_MATERIAL_H_
@@ -35,6 +35,11 @@ struct Material {
   std::string_view source;
   // ! Part of pure metal by mass, only for precious metals. 18k gold has 0.75.
   std::optional<double> fineness;
+  // ! Other names of the grade, such as its UNS or EN number.
+  std::vector<std::string_view> aliases;
+  // ! Temperature at which a plastic gets soft. Amorphous plastics, such as ABS
+  // and PC, have no melting point.
+  std::optional<units::temperature::kelvin_t> glass_transition;
 };
 
 /**
@@ -55,10 +60,30 @@ std::vector<std::string_view> MaterialFamilies();
 std::vector<Material> MaterialsInFamily(std::string_view family);
 
 /**
- * @brief Find a material. Case, spaces and punctuation don't matter.
+ * @brief Find a material. Case, spaces and punctuation don't matter, and
+ * aliases work too.
  *
  * @throws std::invalid_argument if the family or the grade is unknown
  */
 const Material& FindMaterial(std::string_view family, std::string_view grade);
+
+/**
+ * @brief The materials that have all words of a text in their family, grade or
+ * aliases. The best matches come first.
+ */
+std::vector<const Material*> SearchMaterials(std::string_view text);
+
+/**
+ * @brief True for plastics, which can be 3D printed with an infill. Laminates
+ * and custom materials are not included.
+ */
+bool IsPrintable(const Material& material);
+
+/**
+ * @brief A material that isn't in the table. Its grade and source are empty.
+ *
+ * @throws std::invalid_argument if the density isn't above 0
+ */
+Material CustomMaterial(units::density::kilograms_per_cubic_meter_t density);
 } // namespace hexametric::core::materials
 #endif // HEXAMETRIC_CORE_MATERIALS_MATERIAL_H_

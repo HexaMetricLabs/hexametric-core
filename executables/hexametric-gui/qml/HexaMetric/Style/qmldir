@@ -2,14 +2,24 @@ module HexaMetric.Style
 singleton Theme 1.0 Theme.qml
 Button 1.0 Button.qml
 ComboBox 1.0 ComboBox.qml
+Dialog 1.0 Dialog.qml
 EmptyState 1.0 EmptyState.qml
+FieldFrame 1.0 FieldFrame.qml
+FloatingSurface 1.0 FloatingSurface.qml
 FormRow 1.0 FormRow.qml
 Icon 1.0 Icon.qml
 Logo 1.0 Logo.qml
+Menu 1.0 Menu.qml
+MenuItem 1.0 MenuItem.qml
+MenuSeparator 1.0 MenuSeparator.qml
 Message 1.0 Message.qml
 NumberInput 1.0 NumberInput.qml
-ScrollPane 1.0 ScrollPane.qml
 ScrollIndicator 1.0 ScrollIndicator.qml
-SectionHeader 1.0 SectionHeader.qml
+ScrollPane 1.0 ScrollPane.qml
+SearchInput 1.0 SearchInput.qml
+Section 1.0 Section.qml
+SegmentedControl 1.0 SegmentedControl.qml
+StateLayer 1.0 StateLayer.qml
+Swatch 1.0 Swatch.qml
 ToolTip 1.0 ToolTip.qml
 ValueRow 1.0 ValueRow.qml

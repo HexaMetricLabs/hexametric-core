@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Connects the QML user interface to hexametric-core.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #ifndef HEXAMETRIC_GUI_BACKEND_H_
@@ -14,9 +14,12 @@
 #include <QObject>      // for QObject
 #include <QString>      // for QString
 #include <QStringList>  // for QStringList
+#include <QThreadPool>  // for QThreadPool
+#include <QUrl>         // for QUrl
 #include <QVariant>     // for QVariant
 #include <QVariantList> // for QVariantList
 #include <QVariantMap>  // for QVariantMap
+#include <limits>       // for std::numeric_limits
 #include <memory>       // for std::unique_ptr
 #include <optional>     // for std::optional
 #include <vector>       // for std::vector
@@ -46,6 +49,7 @@ class Backend : public QObject {
   Q_PROPERTY(QString fileError READ GetFileError NOTIFY fileChanged)
   Q_PROPERTY(double fileUnit READ GetFileUnit NOTIFY fileChanged)
   Q_PROPERTY(bool fileHasUnit READ FileHasUnit NOTIFY fileChanged)
+  Q_PROPERTY(QVariantMap fileInfo READ GetFileInfo NOTIFY fileChanged)
   Q_PROPERTY(QString geometryState READ GetGeometryState NOTIFY geometryChanged)
   Q_PROPERTY(
       QString geometryMessage READ GetGeometryMessage NOTIFY geometryChanged)
@@ -60,6 +64,11 @@ class Backend : public QObject {
   Q_PROPERTY(QStringList grades READ GetGrades NOTIFY materialChanged)
   Q_PROPERTY(
       int gradeIndex READ GetGradeIndex WRITE SetGradeIndex NOTIFY gradeChanged)
+  Q_PROPERTY(bool customMaterial READ IsCustomMaterial NOTIFY materialChanged)
+  Q_PROPERTY(double density READ GetDensity NOTIFY gradeChanged)
+  Q_PROPERTY(bool printable READ IsPrintable NOTIFY gradeChanged)
+  Q_PROPERTY(double printInfill READ GetPrintInfill NOTIFY printChanged)
+  Q_PROPERTY(double printShell READ GetPrintShell NOTIFY printChanged)
   Q_PROPERTY(
       QString currency READ GetCurrency WRITE SetCurrency NOTIFY priceChanged)
   Q_PROPERTY(QString priceUnit READ GetPriceUnit WRITE SetPriceUnit NOTIFY
@@ -103,31 +112,44 @@ class Backend : public QObject {
    * @brief Name of the selected file without its folder, or empty
    */
   [[nodiscard]] QString GetFileName() const;
-  [[nodiscard]] const QString& GetFilePath() const { return file_; }
+  [[nodiscard]] const QString& GetFilePath() const { return file_path_; }
 
   /**
    * @brief Why the file can't be used, or empty
    */
-  [[nodiscard]] const QString& GetFileError() const { return file_error_; }
+  [[nodiscard]] const QString& GetFileError() const { return file_.error; }
 
   /**
    * @brief Unit of the coordinates in the file, in meters
    */
   [[nodiscard]] double GetFileUnit() const {
-    return stored_file_unit_.value_or(file_unit_);
+    return file_.stored_unit.value_or(file_unit_);
   }
 
   /**
    * @brief True if the file stores its unit, so that it can't be chosen
    */
   [[nodiscard]] bool FileHasUnit() const {
-    return stored_file_unit_.has_value();
+    return file_.stored_unit.has_value();
   }
+
+  /**
+   * @brief Facts about the loaded file, or empty
+   *
+   * "format", "bytes" and the number of "triangles" or "outlines"
+   */
+  [[nodiscard]] const QVariantMap& GetFileInfo() const { return file_.info; }
 
   /**
    * @brief Let the user choose an STL or DXF file
    */
   Q_INVOKABLE void chooseFile();
+
+  /**
+   * @brief Like SetFile, but reads the file in the background. The geometry
+   * state is "loading" until then.
+   */
+  Q_INVOKABLE void openFile(const QUrl& url);
 
   /**
    * @brief Use a file, this also selects the matching shape
@@ -155,8 +177,8 @@ class Backend : public QObject {
   /**
    * @brief State of the geometry, which doesn't depend on the material
    *
-   * "empty" without a shape, "incomplete" if a file or dimensions are missing,
-   * "invalid" if they can't be used, or "ready"
+   * "empty" without a shape, "loading" while a file is read, "incomplete" if a
+   * file or dimensions are missing, "invalid" if they can't be used, or "ready"
    */
   [[nodiscard]] QString GetGeometryState() const;
 
@@ -182,6 +204,9 @@ class Backend : public QObject {
    */
   [[nodiscard]] const MeshPointer& GetMesh() const { return mesh_; }
 
+  /**
+   * @brief The material families, followed by one for a custom density
+   */
   [[nodiscard]] QStringList GetMaterials() const;
   [[nodiscard]] int GetMaterialIndex() const { return material_index_; }
 
@@ -193,6 +218,49 @@ class Backend : public QObject {
   [[nodiscard]] QStringList GetGrades() const;
   [[nodiscard]] int GetGradeIndex() const { return grade_index_; }
   void SetGradeIndex(int index);
+
+  /**
+   * @brief All grades of a family, or of all families if the index is -1
+   *
+   * Each one has a "family", a "grade", "aliases", a "density" in kg/m^3, a
+   * "materialIndex" and a "gradeIndex".
+   */
+  Q_INVOKABLE QVariantList listMaterials(int material_index) const;
+
+  /**
+   * @brief Find grades in all families, the best matches come first
+   *
+   * The entries are the same as in listMaterials().
+   */
+  Q_INVOKABLE QVariantList searchMaterials(const QString& text) const;
+
+  /**
+   * @brief True if the user enters the density instead of a grade
+   */
+  [[nodiscard]] bool IsCustomMaterial() const;
+
+  /**
+   * @brief The entered density in kg/m^3, or NaN
+   */
+  [[nodiscard]] double GetDensity() const { return density_; }
+  Q_INVOKABLE void setDensity(double density);
+
+  /**
+   * @brief True if the selected material is a plastic that can be 3D printed
+   */
+  [[nodiscard]] bool IsPrintable() const;
+
+  /**
+   * @brief Infill of a 3D printed part from 0 to 1, or NaN for a solid part
+   */
+  [[nodiscard]] double GetPrintInfill() const { return print_infill_; }
+  Q_INVOKABLE void setPrintInfill(double infill);
+
+  /**
+   * @brief Thickness of the walls of a 3D printed part in meters
+   */
+  [[nodiscard]] double GetPrintShell() const { return print_shell_; }
+  Q_INVOKABLE void setPrintShell(double meters);
 
   /**
    * @brief Prices are stored for each currency, there is no conversion
@@ -245,19 +313,53 @@ class Backend : public QObject {
    */
   Q_INVOKABLE void copyToClipboard(const QString& text) const;
 
+  /**
+   * @brief Let the user save the results as a text or CSV file
+   *
+   * @return A "message" for the user and if there was an "error", or empty if
+   * the user canceled
+   */
+  Q_INVOKABLE QVariantMap exportResults(const QString& text,
+                                        const QString& csv) const;
+
  signals:
   void shapeChanged();
   void fileChanged();
   void materialChanged();
   void gradeChanged();
   void priceChanged();
+  void printChanged();
   void geometryChanged();
   void resultChanged();
   void wasReset();
 
  private:
+  /**
+   * @brief Everything that comes from an STL or DXF file
+   */
+  struct LoadedFile {
+    std::shared_ptr<const core::shapes::StlShape> model;
+    MeshPointer model_mesh;
+    std::optional<core::shapes::Section> section;
+    std::optional<double> stored_unit;
+    QVariantMap info;
+    QString error;
+  };
+
+  /**
+   * @brief Read a file. This doesn't use the backend, so any thread can do it.
+   */
+  static LoadedFile ReadGeometryFile(const QString& path, bool stl,
+                                     double unit);
+
   void ClearDimensions();
+
+  /**
+   * @brief Remember the path and select the shape for it, without reading it
+   */
+  void SelectFile(const QString& path);
   void LoadFile();
+  void UseFile(LoadedFile file);
   void UpdateShape();
   void Calculate();
 
@@ -265,24 +367,40 @@ class Backend : public QObject {
    * @brief The selected grade, or nullptr
    */
   [[nodiscard]] const core::materials::Material* GetMaterial() const;
-  [[nodiscard]] QString GetPriceKey() const;
+
+  /**
+   * @brief Where the price of the material is stored, followed by the places
+   * that older versions used
+   */
+  [[nodiscard]] QStringList GetPriceKeys() const;
+
+  /**
+   * @brief Price of the material for one kg, or 0 if it isn't known
+   */
+  [[nodiscard]] double GetStoredPrice() const;
 
   int shape_index_{-1};
   int material_index_{-1};
   int grade_index_{-1};
   std::vector<double> dimensions_;
-  QString file_;
-  QString file_error_;
+  QString file_path_;
   double file_unit_{1e-3};
-  std::optional<double> stored_file_unit_;
-  std::shared_ptr<const core::shapes::StlShape> model_;
-  std::optional<core::shapes::Section> section_;
+  LoadedFile file_;
+  bool loading_{false};
+  // ! Tells the file that is wanted from the ones that were replaced meanwhile.
+  int load_id_{0};
   std::shared_ptr<const core::shapes::Shape> shape_;
   QString dimension_error_;
   MeshPointer mesh_;
   QString currency_;
   std::vector<core::materials::Material> grades_;
+  double density_{std::numeric_limits<double>::quiet_NaN()};
+  std::optional<core::materials::Material> custom_material_;
+  double print_infill_{std::numeric_limits<double>::quiet_NaN()};
+  double print_shell_{core::interface::PrintSettings{}.shell.to<double>()};
   QVariantMap result_;
+  // ! The last member, because it waits for its threads when it is destroyed.
+  QThreadPool loader_;
 };
 } // namespace hexametric::gui
 #endif // HEXAMETRIC_GUI_BACKEND_H_

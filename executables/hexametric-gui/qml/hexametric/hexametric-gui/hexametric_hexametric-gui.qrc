@@ -2,10 +2,20 @@
     <qresource prefix="/hexametric/hexametric-gui">
         <file>main.qml</file>
         <file>MainWindow.qml</file>
+        <file>AboutDialog.qml</file>
         <file>AppToolBar.qml</file>
         <file>GeometryPanel.qml</file>
+        <file>MaterialDialog.qml</file>
+        <file>MaterialRow.qml</file>
+        <file>PanelSection.qml</file>
         <file>ResultsPanel.qml</file>
+        <file>SelectionCard.qml</file>
+        <file>SettingsDialog.qml</file>
+        <file>ShortcutsDialog.qml</file>
+        <file>StatusBar.qml</file>
+        <file>StepRow.qml</file>
         <file>Viewport.qml</file>
         <file>Format.js</file>
+        <file>MaterialLook.js</file>
     </qresource>
 </RCC>

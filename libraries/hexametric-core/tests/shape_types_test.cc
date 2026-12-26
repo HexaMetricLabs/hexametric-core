@@ -3,7 +3,7 @@
  * @author Mergim Halimi (m.halimi123@gmail.com)
  * @brief Tests for the shapes with dimensions.
  *
- * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
+ * @copyright Copyright (c) 2023 Supersonic Bee LLC
  * @license This project is released under the MIT license, see LICENSE.
  */
 #include "hexametric/hexametric-core/shapes/shape_types.h" // for ShapeType
@@ -52,6 +52,8 @@ TEST(ShapeTypesTest, MatchesHandCalculatedValues) {
       {"Octagon bar", {2, 10}, 33.13708499, 72.90158698},
       // pi * (25 - 16) = 28.27433388, edges 2 * pi * (5 + 4) = 56.54866776
       {"Pipe", {10, 1, 10}, 282.74333882, 622.03534541},
+      // 10 * 6 - 8 * 4 = 28, edges 32 + 24 = 56
+      {"Rectangular tube", {10, 6, 1, 10}, 280, 616},
       {"Sheet", {5, 0.1, 10}, 5, 103},
       {"Square bar", {3, 10}, 90, 138},
       // 10^2 - 8^2 = 36, edges 40 + 32 = 72
@@ -122,6 +124,8 @@ TEST(ShapeTypesTest, RejectsImpossibleShapes) {
   EXPECT_THROW(Create("Beam", {10, 6, 2, 5, 1}), std::invalid_argument);
   EXPECT_THROW(Create("Channel", {10, 6, 2, 5, 1}), std::invalid_argument);
   EXPECT_THROW(Create("Pipe", {10, 5, 1}), std::invalid_argument);
+  EXPECT_THROW(Create("Rectangular tube", {10, 6, 3, 1}),
+               std::invalid_argument);
   EXPECT_THROW(Create("Square tube", {10, 5, 1}), std::invalid_argument);
   EXPECT_THROW(Create("T bar", {10, 6, 2, 10, 1}), std::invalid_argument);
 }
