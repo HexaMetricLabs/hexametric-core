@@ -33,7 +33,11 @@ target_link_libraries(${PROJECT_NAME}
     Qt5::Widgets
 )
 
-install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT gui)
+install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT app)
+install(FILES desktop/hexametric.desktop
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT app)
+install(FILES desktop/hexametric.svg
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps COMPONENT app)
 
 if(BUILD_TESTS)
   add_subdirectory(tests)

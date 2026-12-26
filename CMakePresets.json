@@ -21,7 +21,8 @@
         "VCPKG_HOST_TRIPLET": "x64-linux",
         "HEXAMETRIC_BUILD_CLI": "ON",
         "BUILD_TESTS": "OFF",
-        "BUILD_EXAMPLES": "OFF"
+        "BUILD_EXAMPLES": "OFF",
+        "BUILD_SHARED_LIBS": "OFF"
       }
     },
     {
@@ -61,7 +62,6 @@
       "cacheVariables": {
         "VCPKG_TARGET_TRIPLET": "x64-mingw-static",
         "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${sourceDir}/cmake/toolchains/x86_64-w64-mingw32.cmake",
-        "BUILD_SHARED_LIBS": "OFF",
         "HEXAMETRIC_BUILD_GUI": "OFF"
       }
     },
@@ -80,13 +80,14 @@
     },
     {
       "name": "HostRelease",
-      "description": "Configure for Linux x64 using global vcpkg (Release), CLI and GUI",
+      "description": "Configure for Linux x64 using global vcpkg (Release), CLI, GUI and Debian package",
       "inherits": [
         "Host",
         "Optimized"
       ],
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_INSTALL_PREFIX": "/usr"
       }
     },
     {
@@ -99,7 +100,6 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF",
-        "BUILD_SHARED_LIBS": "OFF",
         "HEXAMETRIC_BUILD_CLI": "OFF",
         "HEXAMETRIC_BUILD_GUI": "OFF"
       }
@@ -147,7 +147,6 @@
       ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_SHARED_LIBS": "OFF",
         "HEXAMETRIC_BUILD_CLI": "OFF",
         "HEXAMETRIC_BUILD_GUI": "OFF"
       }

@@ -1,24 +1,27 @@
+# One Debian package with the applications. The libraries are linked statically.
+set(CPACK_GENERATOR "DEB")
 set(CPACK_PACKAGE_NAME "hexametric")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 set(CPACK_PACKAGE_CONTACT "HexaMetricLabs <contact@supersonicbee.com>")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Geometry and material calculations")
-set(CPACK_GENERATOR "DEB")
 set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+set(CPACK_STRIP_FILES ON)
+
+# Leave out the development component (static libraries and headers)
+set(CPACK_COMPONENTS_ALL app)
+set(CPACK_COMPONENTS_GROUPING ALL_COMPONENTS_IN_ONE)
 set(CPACK_DEB_COMPONENT_INSTALL ON)
+
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
-set(CPACK_COMPONENTS_ALL runtime development)
-set(CPACK_DEBIAN_RUNTIME_PACKAGE_NAME hexametric-core)
-set(CPACK_DEBIAN_RUNTIME_PACKAGE_SHLIBDEPS ON)
-set(CPACK_DEBIAN_DEVELOPMENT_PACKAGE_NAME hexametric-dev)
-set(CPACK_DEBIAN_DEVELOPMENT_PACKAGE_DEPENDS "hexametric-core (= ${PROJECT_VERSION}), liblua5.4-dev")
-if(HEXAMETRIC_BUILD_CLI)
-  list(APPEND CPACK_COMPONENTS_ALL cli)
-  set(CPACK_DEBIAN_CLI_PACKAGE_NAME hexametric-cli)
-  set(CPACK_DEBIAN_CLI_PACKAGE_DEPENDS "hexametric-core (= ${PROJECT_VERSION})")
-endif()
+set(CPACK_DEBIAN_PACKAGE_SECTION "science")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 if(HEXAMETRIC_BUILD_GUI)
-  list(APPEND CPACK_COMPONENTS_ALL gui)
-  set(CPACK_DEBIAN_GUI_PACKAGE_NAME hexametric-gui)
-  set(CPACK_DEBIAN_GUI_PACKAGE_DEPENDS "hexametric-core (= ${PROJECT_VERSION}), qml-module-qtquick2, qml-module-qtquick-window2, qml-module-qtquick-controls2")
+  # QML modules are loaded at run time, so shlibdeps can't find them
+  set(CPACK_DEBIAN_PACKAGE_DEPENDS
+    "qml-module-qtquick2, qml-module-qtquick-window2, qml-module-qtquick-controls2")
 endif()
+
+# This package replaces the former split packages
+set(CPACK_DEBIAN_PACKAGE_CONFLICTS "hexametric-core, hexametric-cli, hexametric-gui, hexametric-dev")
+set(CPACK_DEBIAN_PACKAGE_REPLACES "${CPACK_DEBIAN_PACKAGE_CONFLICTS}")
 include(CPack)

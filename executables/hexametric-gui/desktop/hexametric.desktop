@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=HexaMetric
+Comment=Calculate the mass of a part from its geometry and material
+Exec=hexametric-gui
+Icon=hexametric
+Terminal=false
+Categories=Science;Engineering;
+Keywords=weight;mass;volume;material;
+StartupWMClass=hexametric-gui

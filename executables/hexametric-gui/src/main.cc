@@ -49,6 +49,8 @@ int main(int argc, char** argv) {
   }
   QGuiApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
   QGuiApplication app(argc, argv);
+  // Lets the desktop find the name and icon in hexametric.desktop
+  QGuiApplication::setDesktopFileName("hexametric");
 
   std::cout << hexametric::base::GetVersion() << std::endl;
   std::cout << hexametric::gui::GetVersion() << std::endl;
