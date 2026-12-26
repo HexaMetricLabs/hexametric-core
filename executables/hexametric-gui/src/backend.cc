@@ -5,7 +5,7 @@
  * @version 0.1
  * @date 2023-05-20
  *
- * @copyright Copyright (c) 2023, MassCalculator, Org., All rights reserved.
+ * @copyright Copyright (c) 2023, HexaMetric, Org., All rights reserved.
  * @license This project is released under the  MIT license (MIT).
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
