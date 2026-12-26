@@ -16,7 +16,7 @@ The presets are meant for the [dev container](../.devcontainer), where vcpkg liv
 
 To install the static libraries, headers and CMake package files, run `cmake --install build/HostStatic` or `cmake --install build/WindowsStatic`. The files go to `install/` inside that build folder.
 
-CI, the Debian packages and the Docker image don't use presets. They pass plain CMake options and build against the distribution's Lua instead of vcpkg.
+CI doesn't use presets. It passes plain CMake options and builds against the distribution's Lua instead of vcpkg.
 
 Run `ctest --preset UnitTestHostDebug` after building that preset. Tests run on Linux only. The Windows builds don't include the GUI yet, because Qt isn't available for the cross compiler. Set `HEXAMETRIC_BUILD_CLI`, `HEXAMETRIC_BUILD_GUI`, `BUILD_SHARED_LIBS`, `BUILD_EXAMPLES`, `BUILD_DOCS` and `BUILD_TESTS` at configure time to select individual targets.
 

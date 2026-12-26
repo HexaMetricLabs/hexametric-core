@@ -25,12 +25,7 @@ ctest --test-dir build/dev --output-on-failure
 build/dev/executables/hexametric-cli/hexametric-cli
 ```
 
-For the desktop application, install Qt as described in [Setup](docs/SETUP.md) and add `-DHEXAMETRIC_BUILD_GUI=ON`. To run the CLI using only Docker:
-
-```sh
-docker build -t hexametric-cli .
-docker run --rm hexametric-cli
-```
+For the desktop application, install Qt as described in [Setup](docs/SETUP.md) and add `-DHEXAMETRIC_BUILD_GUI=ON`.
 
 - [Presets, packaging and external consumers](docs/BUILD.md)
 - [Runtime data and environment](docs/ENVIRONMENT.md)
