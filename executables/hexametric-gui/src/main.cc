@@ -36,6 +36,7 @@
 #include <QApplication>          // for QApplication
 #include <QFont>                 // for QFont
 #include <QFontDatabase>         // for QFontDatabase
+#include <QLoggingCategory>      // for QLoggingCategory
 #include <QQmlApplicationEngine> // for QQmlApplicationEngine
 #include <QQmlContext>           // for QQmlContext
 #include <QQuickWindow>          // for QQuickWindow
@@ -76,6 +77,11 @@ int main(int argc, char** argv) {
   QApplication::setApplicationVersion(hexametric::gui::kSoftwareVersion);
   // Lets the desktop find the name and icon in hexametric.desktop
   QApplication::setDesktopFileName("hexametric");
+
+#ifdef NDEBUG
+  // Hides console.log in releases. QT_LOGGING_RULES="qml.debug=true" shows it
+  QLoggingCategory::setFilterRules("qml.debug=false");
+#endif
 
   std::cout << hexametric::base::GetVersion() << std::endl;
   std::cout << hexametric::gui::GetVersion() << std::endl;
