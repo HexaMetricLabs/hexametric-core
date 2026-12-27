@@ -8,12 +8,13 @@
  */
 #include "hexametric/hexametric-gui/window_frame.h" // for WindowFrame
 
-#include <QGuiApplication> // for QGuiApplication
-#include <QMargins>        // for QMargins
-#include <QMouseEvent>     // for QMouseEvent
-#include <QStyleHints>     // for QStyleHints
-#include <QVariant>        // for QVariant
-#include <algorithm>       // for any_of
+#include <QCoreApplication> // for QCoreApplication
+#include <QGuiApplication>  // for QGuiApplication
+#include <QMargins>         // for QMargins
+#include <QMouseEvent>      // for QMouseEvent
+#include <QStyleHints>      // for QStyleHints
+#include <QVariant>         // for QVariant
+#include <algorithm>        // for any_of
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -184,6 +185,7 @@ void WindowFrame::attach(QQuickWindow* window, QQuickItem* bar,
   window->setProperty("_q_windowsCustomMargins",
                       QVariant::fromValue(QMargins(0, frame.top, 0, 0)));
   const auto handle = reinterpret_cast<HWND>(window->winId());
+  QCoreApplication::instance()->installNativeEventFilter(this);
   // Event filters of Qt don't get the messages of the mouse
   SetWindowSubclass(
       handle,
@@ -367,6 +369,36 @@ bool WindowFrame::eventFilter(QObject* object, QEvent* event) {
   }
 }
 
+bool WindowFrame::nativeEventFilter(const QByteArray& type, void* message,
+                                    long* result) {
+#ifdef Q_OS_WIN
+  // Qt measures the borders around this message, so it has to be handled here
+  const auto& event = *static_cast<MSG*>(message);
+  if (type != "windows_generic_MSG" || event.message != WM_NCCALCSIZE ||
+      event.wParam == FALSE || result == nullptr || !window_ ||
+      event.hwnd != reinterpret_cast<HWND>(window_->winId())) {
+    return false;
+  }
+  // Keep the borders on the other sides, which are invisible
+  auto* client = &reinterpret_cast<NCCALCSIZE_PARAMS*>(event.lParam)->rgrc[0];
+  const RECT window = *client;
+  DefWindowProcW(event.hwnd, event.message, event.wParam, event.lParam);
+  client->top = window.top;
+  if (IsZoomed(event.hwnd)) {
+    // The borders of a maximized window are outside of the screen
+    client->top += client->left - window.left;
+    LeaveEdgeForTaskbar(event.hwnd, client);
+  }
+  *result = 0;
+  return true;
+#else
+  Q_UNUSED(type)
+  Q_UNUSED(message)
+  Q_UNUSED(result)
+  return false;
+#endif
+}
+
 #ifdef Q_OS_WIN
 bool WindowFrame::HandleMessage(quintptr window, unsigned int message,
                                 quintptr w_param, qintptr l_param,
@@ -376,23 +408,6 @@ bool WindowFrame::HandleMessage(quintptr window, unsigned int message,
   }
   const auto handle = reinterpret_cast<HWND>(window);
   switch (message) {
-    case WM_NCCALCSIZE: {
-      if (w_param == FALSE) {
-        return false;
-      }
-      // Keep the borders on the other sides, which are invisible
-      auto* client = &reinterpret_cast<NCCALCSIZE_PARAMS*>(l_param)->rgrc[0];
-      const RECT window = *client;
-      DefWindowProcW(handle, message, w_param, l_param);
-      client->top = window.top;
-      if (IsZoomed(handle)) {
-        // The borders of a maximized window are outside of the screen
-        client->top += client->left - window.left;
-        LeaveEdgeForTaskbar(handle, client);
-      }
-      *result = 0;
-      return true;
-    }
     case WM_NCHITTEST: {
       *result = DefWindowProcW(handle, message, w_param, l_param);
       // It expects its own title bar, so only its other borders are right

@@ -191,7 +191,7 @@ ApplicationWindow {
     visible: windowFrame.frameless && root.visibility === Window.Windowed
     color: "transparent"
     border.width: 1
-    border.color: Hx.Theme.outline
+    border.color: Hx.Theme.outlineVariant
   }
 
   footer: StatusBar {

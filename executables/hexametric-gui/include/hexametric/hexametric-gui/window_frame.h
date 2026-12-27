@@ -8,10 +8,11 @@
  */
 #ifndef HEXAMETRIC_GUI_WINDOW_FRAME_H_
 #define HEXAMETRIC_GUI_WINDOW_FRAME_H_
-#include <QObject>      // for QObject
-#include <QPointer>     // for QPointer
-#include <QQuickItem>   // for QQuickItem
-#include <QQuickWindow> // for QQuickWindow
+#include <QAbstractNativeEventFilter> // for QAbstractNativeEventFilter
+#include <QObject>                    // for QObject
+#include <QPointer>                   // for QPointer
+#include <QQuickItem>                 // for QQuickItem
+#include <QQuickWindow>               // for QQuickWindow
 
 namespace hexametric::gui {
 /**
@@ -23,7 +24,7 @@ namespace hexametric::gui {
  * on the window buttons for its snap layouts, so QML only draws them. On Linux
  * the window has no frame, and the desktop moves and resizes it on request.
  */
-class WindowFrame : public QObject {
+class WindowFrame : public QObject, public QAbstractNativeEventFilter {
   Q_OBJECT
   // False without a desktop, such as on an embedded device
   Q_PROPERTY(bool custom READ IsCustom CONSTANT)
@@ -53,6 +54,8 @@ class WindowFrame : public QObject {
                           QQuickItem* buttons);
   Q_INVOKABLE void click(int button);
 
+  bool nativeEventFilter(const QByteArray& type, void* message,
+                         long* result) override;
   bool eventFilter(QObject* object, QEvent* event) override;
 
  signals:
