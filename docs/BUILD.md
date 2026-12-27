@@ -46,6 +46,27 @@ This puts the CLI, the GUI and the Qt files they need in `build/WindowsRelease/i
 
 Qt for Windows comes from the Fedora packages. The dev container gets it from [windows-qt.sh](../tools/installers/windows-qt.sh).
 
+## Microsoft Store package
+
+The `msix` job in CI creates the package from the Windows build. Upload the `.msix` of the `store-package` artifact to Partner Center. It is unsigned, because the Store signs it. The version is the project version with `.0` at the end, and every new submission needs a higher one.
+
+To try it on your own machine, use the `store-package-test` artifact. It has the same package, signed with a temporary certificate. In PowerShell as administrator:
+
+```powershell
+Import-Certificate test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage HexaMetric-test.msix
+```
+
+Remove the certificate from `Cert:\LocalMachine\TrustedPeople` when you are done.
+
+To create the package locally, run this on Windows with the Windows SDK. `app` is the installed Windows application:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\packaging\msix.ps1 -AppDir app -OutputDir store
+```
+
+The manifest and the logos are in [windows](../executables/hexametric-gui/windows). The package has only the GUI, not the CLI.
+
 ## External CMake application
 
 ```sh
