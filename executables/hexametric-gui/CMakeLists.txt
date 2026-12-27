@@ -43,7 +43,10 @@ target_link_libraries(${PROJECT_NAME}
     Qt5::Widgets
 )
 
-if(NOT WIN32)
+if(WIN32)
+  target_sources(${PROJECT_NAME} PRIVATE windows/hexametric.rc)
+  target_link_libraries(${PROJECT_NAME} PRIVATE dwmapi)
+else()
   target_link_libraries(${PROJECT_NAME} PRIVATE Qt5::DBus)
 endif()
 

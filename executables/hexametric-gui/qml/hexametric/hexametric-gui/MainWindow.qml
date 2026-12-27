@@ -16,6 +16,9 @@ ApplicationWindow {
   // "system", "light" or "dark"
   property string theme: backend.uiSetting("theme", "dark")
 
+  // The title bar continues the toolbar below it
+  readonly property var titleBarColors: [Hx.Theme.surfaceContainer, Hx.Theme.text]
+
   function selectUnit(index) {
     unitIndex = index
     backend.setUiSetting("lengthUnit", unit.name)
@@ -74,6 +77,7 @@ ApplicationWindow {
     loadSettings()
     console.log("Ready")
   }
+  onTitleBarColorsChanged: systemTheme.colorTitleBar(root, titleBarColors[0], titleBarColors[1])
   onClosing: saveSettings()
 
   Binding {
