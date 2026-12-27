@@ -165,6 +165,7 @@ ApplicationWindow {
     canCopy: results.hasResult
     copied: copiedTimer.running
     onNewRequested: backend.reset()
+    onImportRequested: backend.chooseFile()
     onCopyRequested: root.copyResults()
     onExportRequested: root.exportResults()
     onSettingsRequested: settingsDialog.open()

@@ -14,6 +14,7 @@ Rectangle {
   property bool copied
 
   signal newRequested()
+  signal importRequested()
   signal copyRequested()
   signal exportRequested()
   signal settingsRequested()
@@ -39,6 +40,40 @@ Rectangle {
       shortcut: "Ctrl+N"
       enabled: !backend.empty
       onClicked: root.newRequested()
+    }
+
+    Hx.Button {
+      iconName: "import"
+      text: "Import"
+      toolTip: "Import an STL model or a DXF drawing"
+      shortcut: "Ctrl+O"
+      onClicked: root.importRequested()
+    }
+
+    // Between the input and the results
+    Rectangle {
+      anchors.verticalCenter: parent.verticalCenter
+      width: 1
+      height: 20
+      color: Hx.Theme.outlineVariant
+    }
+
+    Hx.Button {
+      iconName: root.copied ? "check" : "copy"
+      text: "Copy"
+      toolTip: root.copied ? "Copied" : "Copy the results"
+      shortcut: "Ctrl+Shift+C"
+      enabled: root.canCopy
+      onClicked: root.copyRequested()
+    }
+
+    Hx.Button {
+      iconName: "export"
+      text: "Export"
+      toolTip: "Export the results"
+      shortcut: "Ctrl+E"
+      enabled: root.canCopy
+      onClicked: root.exportRequested()
     }
   }
 
@@ -66,22 +101,6 @@ Rectangle {
     }
 
     Item { width: Hx.Theme.spacingSmall; height: 1 }
-
-    Hx.Button {
-      iconName: root.copied ? "check" : "copy"
-      toolTip: root.copied ? "Copied" : "Copy the results"
-      shortcut: "Ctrl+Shift+C"
-      enabled: root.canCopy
-      onClicked: root.copyRequested()
-    }
-
-    Hx.Button {
-      iconName: "export"
-      toolTip: "Export the results"
-      shortcut: "Ctrl+E"
-      enabled: root.canCopy
-      onClicked: root.exportRequested()
-    }
 
     Hx.Button {
       iconName: "settings"
