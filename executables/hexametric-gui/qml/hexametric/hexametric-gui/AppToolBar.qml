@@ -3,8 +3,8 @@ import HexaMetric.Style 1.0 as Hx
 import "Format.js" as Format
 
 /**
-* Actions for the whole calculation and the length unit. The title bar above has
-* the names of the application and the file
+* Actions for the whole calculation and the length unit. It is also the
+* title bar of the window.
 */
 Rectangle {
   id: root
@@ -12,9 +12,10 @@ Rectangle {
   property int unitIndex
   property bool canCopy
   property bool copied
+  property bool maximized
+  readonly property Item windowButtons: buttons
 
   signal newRequested()
-  signal importRequested()
   signal copyRequested()
   signal exportRequested()
   signal settingsRequested()
@@ -26,10 +27,37 @@ Rectangle {
   height: 40
   color: Hx.Theme.surfaceContainer
 
-  Row {
+  Connections {
+    target: windowFrame
+    function onCaptionPressed() {
+      units.popup.close()
+      moreMenu.close()
+    }
+  }
+
+  Hx.Logo {
+    id: logo
     anchors.left: parent.left
-    // The icon of the first button lines up with the panel below
-    anchors.leftMargin: Hx.Theme.spacingSmall
+    anchors.leftMargin: Hx.Theme.spacingLarge
+    anchors.verticalCenter: parent.verticalCenter
+  }
+
+  Text {
+    id: brand
+    anchors.left: logo.right
+    anchors.leftMargin: Hx.Theme.spacing
+    anchors.verticalCenter: parent.verticalCenter
+    width: Math.ceil(implicitWidth)
+    text: "HexaMetric"
+    color: Hx.Theme.text
+    font.pixelSize: Hx.Theme.fontBrand
+    font.weight: Font.Medium
+  }
+
+  Row {
+    id: left
+    anchors.left: brand.right
+    anchors.leftMargin: Hx.Theme.spacingMedium
     anchors.verticalCenter: parent.verticalCenter
     spacing: Hx.Theme.spacingSmall
 
@@ -42,14 +70,6 @@ Rectangle {
       onClicked: root.newRequested()
     }
 
-    Hx.Button {
-      iconName: "import"
-      text: "Import"
-      toolTip: "Import an STL model or a DXF drawing"
-      shortcut: "Ctrl+O"
-      onClicked: root.importRequested()
-    }
-
     // Between the input and the results
     Rectangle {
       anchors.verticalCenter: parent.verticalCenter
@@ -60,7 +80,6 @@ Rectangle {
 
     Hx.Button {
       iconName: root.copied ? "check" : "copy"
-      text: "Copy"
       toolTip: root.copied ? "Copied" : "Copy the results"
       shortcut: "Ctrl+Shift+C"
       enabled: root.canCopy
@@ -69,7 +88,6 @@ Rectangle {
 
     Hx.Button {
       iconName: "export"
-      text: "Export"
       toolTip: "Export the results"
       shortcut: "Ctrl+E"
       enabled: root.canCopy
@@ -77,8 +95,32 @@ Rectangle {
     }
   }
 
-  Row {
+  // Name of the file, in the middle of the window if there is enough space
+  Text {
+    readonly property real space: right.x - left.x - left.width - 2 * Hx.Theme.spacingSection
+
+    x: Math.min(Math.max((parent.width - width) / 2, left.x + left.width + Hx.Theme.spacingSection),
+                right.x - Hx.Theme.spacingSection - width)
+    anchors.verticalCenter: parent.verticalCenter
+    width: Math.min(implicitWidth, space)
+    visible: space > 60
+    text: backend.fileName
+    color: Hx.Theme.textSecondary
+    font.pixelSize: Hx.Theme.fontBody
+    elide: Text.ElideMiddle
+  }
+
+  WindowButtons {
+    id: buttons
     anchors.right: parent.right
+    height: parent.height
+    visible: windowFrame.custom
+    maximized: root.maximized
+  }
+
+  Row {
+    id: right
+    anchors.right: buttons.visible ? buttons.left : parent.right
     anchors.rightMargin: Hx.Theme.spacing
     anchors.verticalCenter: parent.verticalCenter
     spacing: Hx.Theme.spacingSmall
@@ -93,6 +135,7 @@ Rectangle {
     }
 
     Hx.ComboBox {
+      id: units
       width: 72
       model: Format.lengthUnits.map(function (unit) { return unit.name })
       selectedIndex: root.unitIndex

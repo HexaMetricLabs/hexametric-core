@@ -89,7 +89,8 @@ SystemTheme::SystemTheme(QObject* parent) : QObject(parent) {
 void SystemTheme::colorTitleBar(QWindow* window, const QColor& background,
                                 const QColor& text) const {
 #ifdef Q_OS_WIN
-  if (window == nullptr) {
+  // Don't create the window here, because WindowFrame has to prepare it
+  if (window == nullptr || window->handle() == nullptr) {
     return;
   }
   const auto handle = reinterpret_cast<HWND>(window->winId());
