@@ -3,7 +3,8 @@ import HexaMetric.Style 1.0 as Hx
 import "Format.js" as Format
 
 /**
-* Actions for the whole calculation and the length unit
+* Actions for the whole calculation and the length unit. The title bar above has
+* the names of the application and the file
 */
 Rectangle {
   id: root
@@ -21,31 +22,15 @@ Rectangle {
   signal quitRequested()
   signal unitSelected(int index)
 
-  height: 48
+  height: 40
   color: Hx.Theme.surfaceContainer
 
   Row {
-    id: left
     anchors.left: parent.left
-    anchors.leftMargin: Hx.Theme.spacingLarge
+    // The icon of the first button lines up with the panel below
+    anchors.leftMargin: Hx.Theme.spacingSmall
     anchors.verticalCenter: parent.verticalCenter
     spacing: Hx.Theme.spacingSmall
-
-    Hx.Logo {
-      anchors.verticalCenter: parent.verticalCenter
-      width: 22
-    }
-
-    Text {
-      anchors.verticalCenter: parent.verticalCenter
-      width: Math.ceil(implicitWidth)
-      leftPadding: Hx.Theme.spacingSmall
-      rightPadding: Hx.Theme.spacingLarge
-      text: "HexaMetric"
-      color: Hx.Theme.text
-      font.pixelSize: Hx.Theme.fontBrand
-      font.weight: Font.Medium
-    }
 
     Hx.Button {
       iconName: "new"
@@ -57,23 +42,7 @@ Rectangle {
     }
   }
 
-  // Name of the file, in the middle of the window if there is enough space
-  Text {
-    readonly property real space: right.x - left.x - left.width - 2 * Hx.Theme.spacingSection
-
-    x: Math.min(Math.max((parent.width - width) / 2, left.x + left.width + Hx.Theme.spacingSection),
-                right.x - Hx.Theme.spacingSection - width)
-    anchors.verticalCenter: parent.verticalCenter
-    width: Math.min(implicitWidth, space)
-    visible: space > 60
-    text: backend.fileName
-    color: Hx.Theme.textSecondary
-    font.pixelSize: Hx.Theme.fontBody
-    elide: Text.ElideMiddle
-  }
-
   Row {
-    id: right
     anchors.right: parent.right
     anchors.rightMargin: Hx.Theme.spacing
     anchors.verticalCenter: parent.verticalCenter

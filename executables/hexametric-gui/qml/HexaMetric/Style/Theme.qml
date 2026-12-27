@@ -58,7 +58,6 @@ QtObject {
   readonly property int fontSmall: 12
   readonly property int fontBody: 13
   readonly property int fontTitle: 14
-  readonly property int fontBrand: 16
   readonly property int fontHeadline: 18
   readonly property int fontDisplay: 34
 
