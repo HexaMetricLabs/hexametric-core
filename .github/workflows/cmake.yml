@@ -110,7 +110,7 @@ jobs:
           $publisher = ([xml](Get-Content executables/hexametric-gui/windows/AppxManifest.xml -Raw)).Package.Identity.Publisher
           $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My
           New-Item -ItemType Directory store-test | Out-Null
-          Export-Certificate $certificate -FilePath store-test/test.cer | Out-Null
+          Export-Certificate -Cert $certificate -FilePath store-test/test.cer | Out-Null
           Import-Certificate store-test/test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
           Copy-Item store/*.msix store-test/HexaMetric-test.msix
           $signtool = Get-Item "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
@@ -128,7 +128,7 @@ jobs:
           $process = Get-Process hexametric-gui
           if (-not $process.Path.StartsWith($package.InstallLocation)) { throw "Started $($process.Path)" }
           Stop-Process $process
-          Remove-AppxPackage $package
+          Remove-AppxPackage $package.PackageFullName
       - uses: actions/upload-artifact@v4
         with:
           name: store-package
