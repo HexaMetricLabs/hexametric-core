@@ -67,6 +67,29 @@ powershell -ExecutionPolicy Bypass -File tools\packaging\msix.ps1 -AppDir app -O
 
 The manifest and the logos are in [windows](../executables/hexametric-gui/windows). The package has only the GUI, not the CLI.
 
+## Snap Store package
+
+The `snap` job in CI creates the snap and starts it. [snapcraft.yaml](../snap/snapcraft.yaml) takes the version from the project. The snap has the GUI, as `hexametric`, and the CLI, as `hexametric.cli`.
+
+To try the `snap` artifact on your own machine:
+
+```sh
+sudo snap install --dangerous hexametric_*.snap
+sudo snap install mesa-2404
+sudo snap connect hexametric:gpu-2404 mesa-2404
+```
+
+To publish it, register the name once and upload the same file:
+
+```sh
+sudo snap install snapcraft --classic
+snapcraft login
+snapcraft register hexametric
+snapcraft upload --release=stable hexametric_*.snap
+```
+
+Run `snapcraft` in the repository to create the snap locally. It needs LXD.
+
 ## External CMake application
 
 ```sh

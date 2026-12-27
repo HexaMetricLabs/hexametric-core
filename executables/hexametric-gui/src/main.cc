@@ -75,8 +75,11 @@ int main(int argc, char** argv) {
   QApplication::setOrganizationName("HexaMetric");
   QApplication::setApplicationName("hexametric-gui");
   QApplication::setApplicationVersion(hexametric::gui::kSoftwareVersion);
-  // Lets the desktop find the name and icon in hexametric.desktop
-  QApplication::setDesktopFileName("hexametric");
+  // Lets the desktop find the name and icon in hexametric.desktop.
+  // snapd puts the name of the snap in front
+  QApplication::setDesktopFileName(qgetenv("SNAP_NAME") == "hexametric"
+                                       ? "hexametric_hexametric"
+                                       : "hexametric");
 
 #ifdef NDEBUG
   // Hides console.log in releases. QT_LOGGING_RULES="qml.debug=true" shows it

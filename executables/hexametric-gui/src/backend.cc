@@ -458,8 +458,10 @@ void Backend::copyToClipboard(const QString& text) const {
 
 QVariantMap Backend::exportResults(const QString& text,
                                    const QString& csv) const {
-  const auto documents =
-      QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+  // In a snap, the documents are in a folder that nobody looks into
+  const auto documents = qEnvironmentVariable(
+      "SNAP_REAL_HOME",
+      QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
   const auto folder = QSettings().value("folder", documents).toString();
   const auto name = QFileInfo(file_path_).completeBaseName();
   const QString csv_filter = "CSV table (*.csv)";

@@ -1,0 +1,100 @@
+name: hexametric
+title: HexaMetric
+adopt-info: hexametric # Takes the version of the CMake project
+summary: Calculate the mass of a part from its geometry and material
+description: |
+  HexaMetric calculates the mass and other properties of a part. Select a shape
+  and enter its dimensions, or import an STL model or a DXF drawing. Then select
+  a material and grade.
+
+  - 3D view of the part
+  - Metals, plastics and precious metals, or your own density
+  - Length for a target mass
+  - Cost from the price of the material
+  - Mass of 3D printed parts from their infill
+  - Export of the results as text or CSV
+
+  The snap also has the command-line application, as hexametric.cli.
+license: MIT
+contact: contact@supersonicbee.com
+website: https://github.com/HexaMetricLabs/hexametric-core
+source-code: https://github.com/HexaMetricLabs/hexametric-core
+issues: https://github.com/HexaMetricLabs/hexametric-core/issues
+icon: executables/hexametric-gui/desktop/hexametric.svg
+
+base: core24
+grade: stable
+confinement: strict
+compression: lzo # Starts faster than xz
+platforms:
+  amd64:
+
+plugs:
+  # Graphics drivers, which are shared by all snaps
+  gpu-2404:
+    interface: content
+    target: $SNAP/gpu-2404
+    default-provider: mesa-2404
+
+layout:
+  /usr/share/libdrm:
+    bind: $SNAP/gpu-2404/libdrm
+  /usr/share/drirc.d:
+    symlink: $SNAP/gpu-2404/drirc.d
+  /usr/share/X11/XErrorDB:
+    symlink: $SNAP/gpu-2404/X11/XErrorDB
+  /usr/share/X11/xkb:
+    bind: $SNAP/usr/share/X11/xkb
+
+apps:
+  hexametric:
+    command: usr/bin/hexametric-gui
+    command-chain: [bin/gpu-2404-wrapper]
+    desktop: usr/share/applications/hexametric.desktop
+    # The file dialogs of the desktop also reach files outside of the home folder
+    plugs: [desktop, desktop-legacy, home, opengl, x11]
+    environment:
+      QT_PLUGIN_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt5/plugins
+      QML2_IMPORT_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt5/qml
+      QT_QPA_PLATFORMTHEME: xdgdesktopportal
+      FONTCONFIG_PATH: $SNAP/etc/fonts
+  cli:
+    command: usr/bin/hexametric-cli
+    plugs: [home]
+
+parts:
+  hexametric:
+    plugin: nil
+    source: .
+    build-packages: [cmake, g++, ninja-build, qtbase5-dev, qtdeclarative5-dev]
+    stage-packages:
+      - fontconfig-config
+      - libqt5dbus5t64
+      - libqt5gui5t64
+      - libqt5network5t64
+      - libqt5qml5
+      - libqt5quick5
+      - libqt5widgets5t64
+      - qml-module-qtquick-controls2
+      - qml-module-qtquick-window2
+      - qml-module-qtquick2
+      - qt5-xdgdesktopportal-platformtheme
+      - xkb-data
+    override-build: |
+      craftctl set version="$(sed -n 's/^project(hexametric-core VERSION \([0-9.]*\).*/\1/p' "$CRAFT_PART_SRC/CMakeLists.txt")"
+      cmake -S "$CRAFT_PART_SRC" -B . -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DHEXAMETRIC_BUILD_GUI=ON
+      cmake --build . --parallel "$CRAFT_PARALLEL_BUILD_COUNT"
+      # Without the headers and static libraries
+      DESTDIR="$CRAFT_PART_INSTALL" cmake --install . --component app --strip
+  gpu-2404:
+    after: [hexametric]
+    source: https://github.com/canonical/gpu-snap.git
+    plugin: dump
+    override-prime: |
+      craftctl default
+      # Removes the libraries that the graphics snap already has
+      "$CRAFT_PART_SRC/bin/gpu-2404-cleanup" mesa-2404
+      # snapd needs the folder: https://bugs.launchpad.net/snapd/+bug/2055273
+      mkdir -p "$CRAFT_PRIME/gpu-2404"
+    prime:
+      - bin/gpu-2404-wrapper
