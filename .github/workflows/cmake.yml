@@ -139,16 +139,40 @@ jobs:
           name: store-package-test
           path: store-test
           if-no-files-found: error
+  snap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: canonical/action-build@v1
+        id: build
+      - name: Install and start the snap
+        run: |
+          sudo snap install --dangerous '${{ steps.build.outputs.snap }}'
+          # The Snap Store connects it on its own
+          sudo snap install mesa-2404
+          sudo snap connect hexametric:gpu-2404 mesa-2404
+          snap connections hexametric
+          hexametric.cli --shape square-bar --side 100 --length 2000 --material aluminium --grade 6061 | grep -E '^Mass +54 kg$'
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth
+          QT_LOGGING_RULES=qml.debug=true QT_QUICK_BACKEND=software timeout 30 xvfb-run -a -s '-screen 0 1280x800x24' hexametric >gui.log 2>&1 || test "$?" -eq 124
+          cat gui.log
+          grep -F 'qml: Ready' gui.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snap
+          path: ${{ steps.build.outputs.snap }}
+          if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows-test]
+    needs: [linux, windows-test, msix, snap]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: '*-amd64' # The Store package is unsigned, so it can't be installed from here
+          pattern: '*-amd64' # The Store package and the snap are unsigned, so they can't be installed from here
           path: dist
           merge-multiple: true
       - name: Publish tested assets
