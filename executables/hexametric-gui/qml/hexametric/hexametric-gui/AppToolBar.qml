@@ -3,7 +3,8 @@ import HexaMetric.Style 1.0 as Hx
 import "Format.js" as Format
 
 /**
-* Actions for the whole calculation and the length unit
+* Actions for the whole calculation and the length unit. It is also the
+* title bar of the window.
 */
 Rectangle {
   id: root
@@ -11,6 +12,8 @@ Rectangle {
   property int unitIndex
   property bool canCopy
   property bool copied
+  property bool maximized
+  readonly property Item windowButtons: buttons
 
   signal newRequested()
   signal copyRequested()
@@ -21,31 +24,42 @@ Rectangle {
   signal quitRequested()
   signal unitSelected(int index)
 
-  height: 48
+  height: 40
   color: Hx.Theme.surfaceContainer
 
-  Row {
-    id: left
+  Connections {
+    target: windowFrame
+    function onCaptionPressed() {
+      units.popup.close()
+      moreMenu.close()
+    }
+  }
+
+  Hx.Logo {
+    id: logo
     anchors.left: parent.left
     anchors.leftMargin: Hx.Theme.spacingLarge
     anchors.verticalCenter: parent.verticalCenter
+  }
+
+  Text {
+    id: brand
+    anchors.left: logo.right
+    anchors.leftMargin: Hx.Theme.spacing
+    anchors.verticalCenter: parent.verticalCenter
+    width: Math.ceil(implicitWidth)
+    text: "HexaMetric"
+    color: Hx.Theme.text
+    font.pixelSize: Hx.Theme.fontBrand
+    font.weight: Font.Medium
+  }
+
+  Row {
+    id: left
+    anchors.left: brand.right
+    anchors.leftMargin: Hx.Theme.spacingMedium
+    anchors.verticalCenter: parent.verticalCenter
     spacing: Hx.Theme.spacingSmall
-
-    Hx.Logo {
-      anchors.verticalCenter: parent.verticalCenter
-      width: 22
-    }
-
-    Text {
-      anchors.verticalCenter: parent.verticalCenter
-      width: Math.ceil(implicitWidth)
-      leftPadding: Hx.Theme.spacingSmall
-      rightPadding: Hx.Theme.spacingLarge
-      text: "HexaMetric"
-      color: Hx.Theme.text
-      font.pixelSize: Hx.Theme.fontBrand
-      font.weight: Font.Medium
-    }
 
     Hx.Button {
       iconName: "new"
@@ -54,6 +68,30 @@ Rectangle {
       shortcut: "Ctrl+N"
       enabled: !backend.empty
       onClicked: root.newRequested()
+    }
+
+    // Between the input and the results
+    Rectangle {
+      anchors.verticalCenter: parent.verticalCenter
+      width: 1
+      height: 20
+      color: Hx.Theme.outlineVariant
+    }
+
+    Hx.Button {
+      iconName: root.copied ? "check" : "copy"
+      toolTip: root.copied ? "Copied" : "Copy the results"
+      shortcut: "Ctrl+Shift+C"
+      enabled: root.canCopy
+      onClicked: root.copyRequested()
+    }
+
+    Hx.Button {
+      iconName: "export"
+      toolTip: "Export the results"
+      shortcut: "Ctrl+E"
+      enabled: root.canCopy
+      onClicked: root.exportRequested()
     }
   }
 
@@ -72,9 +110,17 @@ Rectangle {
     elide: Text.ElideMiddle
   }
 
+  WindowButtons {
+    id: buttons
+    anchors.right: parent.right
+    height: parent.height
+    visible: windowFrame.custom
+    maximized: root.maximized
+  }
+
   Row {
     id: right
-    anchors.right: parent.right
+    anchors.right: buttons.visible ? buttons.left : parent.right
     anchors.rightMargin: Hx.Theme.spacing
     anchors.verticalCenter: parent.verticalCenter
     spacing: Hx.Theme.spacingSmall
@@ -89,6 +135,7 @@ Rectangle {
     }
 
     Hx.ComboBox {
+      id: units
       width: 72
       model: Format.lengthUnits.map(function (unit) { return unit.name })
       selectedIndex: root.unitIndex
@@ -97,22 +144,6 @@ Rectangle {
     }
 
     Item { width: Hx.Theme.spacingSmall; height: 1 }
-
-    Hx.Button {
-      iconName: root.copied ? "check" : "copy"
-      toolTip: root.copied ? "Copied" : "Copy the results"
-      shortcut: "Ctrl+Shift+C"
-      enabled: root.canCopy
-      onClicked: root.copyRequested()
-    }
-
-    Hx.Button {
-      iconName: "export"
-      toolTip: "Export the results"
-      shortcut: "Ctrl+E"
-      enabled: root.canCopy
-      onClicked: root.exportRequested()
-    }
 
     Hx.Button {
       iconName: "settings"

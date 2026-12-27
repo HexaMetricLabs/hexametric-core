@@ -39,6 +39,10 @@ Canvas {
     "settings": "M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20M15 4.7a2.3 2.3 0 1 0 .01 0zM9 14.7a2.3 2.3 0 1 0 .01 0z",
     "shaded": "",
     "shaded-edges": cube + "M4.5 7.75L12 12l7.5-4.25M12 12v8.5",
+    "window-close": "M5 5l14 14M19 5l-14 14",
+    "window-maximize": "M5 5h14v14H5z",
+    "window-minimize": "M5 12h14",
+    "window-restore": "M5 8.5h10.5V19H5zM8.5 8.5V5H19v10.5h-3.5",
     "wireframe": cube + "M4.5 7.75L19.5 16.25M19.5 7.75L4.5 16.25M12 3.5v17",
     // Cross-sections
     "shape-angle": "M6 4.5h3.5V16h10v3.5H6z",

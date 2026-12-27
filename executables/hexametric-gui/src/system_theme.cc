@@ -12,6 +12,8 @@
 #include <QPalette>        // for QPalette
 
 #ifdef Q_OS_WIN
+#include <dwmapi.h> // for DwmSetWindowAttribute
+
 #include <QSettings> // for QSettings
 #else
 #include <QDBusConnection> // for QDBusConnection
@@ -32,6 +34,21 @@ bool IsSystemDark() {
       QSettings::NativeFormat);
   const auto light = settings.value("AppsUseLightTheme");
   return light.isValid() ? !light.toBool() : HasDarkPalette();
+}
+
+// Older headers don't have these values of DWMWINDOWATTRIBUTE
+constexpr DWORD kUseImmersiveDarkMode = 20;
+constexpr DWORD kCaptionColor = 35;
+constexpr DWORD kTextColor = 36;
+
+template <typename T>
+void SetWindowAttribute(HWND window, DWORD attribute, T value) {
+  // Fails on versions of Windows without the attribute, which is fine
+  DwmSetWindowAttribute(window, attribute, &value, sizeof(value));
+}
+
+COLORREF ToColorRef(const QColor& color) {
+  return RGB(color.red(), color.green(), color.blue());
 }
 #else
 bool IsSystemDark() {
@@ -67,6 +84,25 @@ SystemTheme::SystemTheme(QObject* parent) : QObject(parent) {
               Update();
             }
           });
+}
+
+void SystemTheme::colorTitleBar(QWindow* window, const QColor& background,
+                                const QColor& text) const {
+#ifdef Q_OS_WIN
+  // Don't create the window here, because WindowFrame has to prepare it
+  if (window == nullptr || window->handle() == nullptr) {
+    return;
+  }
+  const auto handle = reinterpret_cast<HWND>(window->winId());
+  SetWindowAttribute<BOOL>(handle, kUseImmersiveDarkMode,
+                           background.lightness() < 128);
+  SetWindowAttribute(handle, kCaptionColor, ToColorRef(background));
+  SetWindowAttribute(handle, kTextColor, ToColorRef(text));
+#else
+  Q_UNUSED(window)
+  Q_UNUSED(background)
+  Q_UNUSED(text)
+#endif
 }
 
 void SystemTheme::Update() {

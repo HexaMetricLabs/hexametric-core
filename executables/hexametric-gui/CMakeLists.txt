@@ -18,11 +18,13 @@ add_executable(${PROJECT_NAME} WIN32
   include/hexametric/hexametric-gui/backend.h
   include/hexametric/hexametric-gui/part_item.h
   include/hexametric/hexametric-gui/system_theme.h
+  include/hexametric/hexametric-gui/window_frame.h
   src/backend.cc
   src/main.cc
   src/mesh.cc
   src/part_item.cc
   src/system_theme.cc
+  src/window_frame.cc
   qml/HexaMetric/Style/hexametric_style.qrc
   qml/hexametric/hexametric-gui/hexametric_hexametric-gui.qrc
 )
@@ -43,7 +45,10 @@ target_link_libraries(${PROJECT_NAME}
     Qt5::Widgets
 )
 
-if(NOT WIN32)
+if(WIN32)
+  target_sources(${PROJECT_NAME} PRIVATE windows/hexametric.rc)
+  target_link_libraries(${PROJECT_NAME} PRIVATE comctl32 dwmapi)
+else()
   target_link_libraries(${PROJECT_NAME} PRIVATE Qt5::DBus)
 endif()
 

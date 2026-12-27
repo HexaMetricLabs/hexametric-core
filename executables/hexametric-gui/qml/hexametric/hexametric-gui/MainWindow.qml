@@ -16,6 +16,13 @@ ApplicationWindow {
   // "system", "light" or "dark"
   property string theme: backend.uiSetting("theme", "dark")
 
+  // The title bar continues the toolbar below it
+  readonly property var titleBarColors: [Hx.Theme.surfaceContainer, Hx.Theme.text]
+
+  function colorTitleBar() {
+    systemTheme.colorTitleBar(root, titleBarColors[0], titleBarColors[1])
+  }
+
   function selectUnit(index) {
     unitIndex = index
     backend.setUiSetting("lengthUnit", unit.name)
@@ -72,8 +79,12 @@ ApplicationWindow {
 
   Component.onCompleted: {
     loadSettings()
+    windowFrame.attach(root, toolBar, toolBar.windowButtons)
+    colorTitleBar()
+    visible = true
     console.log("Ready")
   }
+  onTitleBarColorsChanged: colorTitleBar()
   onClosing: saveSettings()
 
   Binding {
@@ -157,6 +168,8 @@ ApplicationWindow {
   AboutDialog { id: aboutDialog }
 
   header: AppToolBar {
+    id: toolBar
+    maximized: root.visibility === Window.Maximized
     unitIndex: root.unitIndex
     canCopy: results.hasResult
     copied: copiedTimer.running
@@ -168,6 +181,17 @@ ApplicationWindow {
     onAboutRequested: aboutDialog.open()
     onQuitRequested: root.close()
     onUnitSelected: root.selectUnit(index)
+  }
+
+  // Sets the window apart from others with the same color
+  Rectangle {
+    parent: root.contentItem.parent
+    anchors.fill: parent
+    z: 1
+    visible: windowFrame.frameless && root.visibility === Window.Windowed
+    color: "transparent"
+    border.width: 1
+    border.color: Hx.Theme.outlineVariant
   }
 
   footer: StatusBar {

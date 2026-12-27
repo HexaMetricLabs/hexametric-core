@@ -8,7 +8,9 @@
  */
 #ifndef HEXAMETRIC_GUI_SYSTEM_THEME_H_
 #define HEXAMETRIC_GUI_SYSTEM_THEME_H_
+#include <QColor>  // for QColor
 #include <QObject> // for QObject
+#include <QWindow> // for QWindow
 
 namespace hexametric::gui {
 /**
@@ -23,6 +25,13 @@ class SystemTheme : public QObject {
   explicit SystemTheme(QObject* parent = nullptr);
 
   [[nodiscard]] bool IsDark() const { return dark_; }
+
+  /**
+   * @brief Gives the title bar the colors of the application. Windows 10 only
+   * has a dark and a light one, and other systems keep their own
+   */
+  Q_INVOKABLE void colorTitleBar(QWindow* window, const QColor& background,
+                                 const QColor& text) const;
 
  signals:
   void darkChanged();

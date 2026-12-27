@@ -36,6 +36,7 @@
 #include <QApplication>          // for QApplication
 #include <QFont>                 // for QFont
 #include <QFontDatabase>         // for QFontDatabase
+#include <QLoggingCategory>      // for QLoggingCategory
 #include <QQmlApplicationEngine> // for QQmlApplicationEngine
 #include <QQmlContext>           // for QQmlContext
 #include <QQuickWindow>          // for QQuickWindow
@@ -45,6 +46,7 @@
 #include "hexametric/hexametric-gui/part_item.h"        // for PartItem
 #include "hexametric/hexametric-gui/software_version.h" // for GetVersion
 #include "hexametric/hexametric-gui/system_theme.h"     // for SystemTheme
+#include "hexametric/hexametric-gui/window_frame.h"     // for WindowFrame
 
 namespace {
 constexpr auto kQrcPrefix{"qrc:/"};
@@ -76,18 +78,25 @@ int main(int argc, char** argv) {
   // Lets the desktop find the name and icon in hexametric.desktop
   QApplication::setDesktopFileName("hexametric");
 
+#ifdef NDEBUG
+  // Hides console.log in releases. QT_LOGGING_RULES="qml.debug=true" shows it
+  QLoggingCategory::setFilterRules("qml.debug=false");
+#endif
+
   std::cout << hexametric::base::GetVersion() << std::endl;
   std::cout << hexametric::gui::GetVersion() << std::endl;
 
   qmlRegisterType<hexametric::gui::PartItem>("HexaMetric", 1, 0, "PartItem");
   hexametric::gui::Backend hexametric_backend;
   hexametric::gui::SystemTheme system_theme;
+  hexametric::gui::WindowFrame window_frame;
 
   QQmlApplicationEngine app_engine;
   app_engine.addImportPath(kQrcPrefix);
 
   app_engine.rootContext()->setContextProperty("backend", &hexametric_backend);
   app_engine.rootContext()->setContextProperty("systemTheme", &system_theme);
+  app_engine.rootContext()->setContextProperty("windowFrame", &window_frame);
 
   app_engine.load(QString(kQrcPrefix) + kQrcAppPrefix + "main.qml");
   if (app_engine.rootObjects().isEmpty()) {

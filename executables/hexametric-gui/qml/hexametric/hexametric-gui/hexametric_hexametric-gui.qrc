@@ -15,6 +15,7 @@
         <file>StatusBar.qml</file>
         <file>StepRow.qml</file>
         <file>Viewport.qml</file>
+        <file>WindowButtons.qml</file>
         <file>Format.js</file>
         <file>MaterialLook.js</file>
     </qresource>
