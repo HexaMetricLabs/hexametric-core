@@ -88,6 +88,57 @@ jobs:
           app/bin/hexametric-cli.exe --list
           QT_FORCE_STDERR_LOGGING=1 QT_QUICK_BACKEND=software timeout 10 app/bin/hexametric-gui.exe >gui.log 2>&1 || test "$?" -eq 124
           grep -F 'qml: Ready' gui.log
+  msix:
+    needs: windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-amd64
+          path: dist
+      - name: Create the Microsoft Store package
+        run: |
+          Expand-Archive dist/hexametric-windows-amd64.zip app
+          tools/packaging/msix.ps1 -AppDir app -OutputDir store
+      - name: Sign a copy with a temporary certificate
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $publisher = ([xml](Get-Content executables/hexametric-gui/windows/AppxManifest.xml -Raw)).Package.Identity.Publisher
+          $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject $publisher -CertStoreLocation Cert:\CurrentUser\My
+          New-Item -ItemType Directory store-test | Out-Null
+          Export-Certificate $certificate -FilePath store-test/test.cer | Out-Null
+          Import-Certificate store-test/test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Copy-Item store/*.msix store-test/HexaMetric-test.msix
+          $signtool = Get-Item "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
+          & $signtool sign /fd SHA256 /sha1 $certificate.Thumbprint store-test/HexaMetric-test.msix
+          if ($LASTEXITCODE -ne 0) { throw 'Signing failed' }
+      - name: Install and start the package
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # The machine has no GPU. Windows starts the application, so it doesn't get the environment of this step
+          [Environment]::SetEnvironmentVariable('QT_QUICK_BACKEND', 'software', 'Machine')
+          Add-AppxPackage store-test/HexaMetric-test.msix
+          $package = Get-AppxPackage SupersonicBee.HexaMetric
+          Start-Process "shell:AppsFolder\$($package.PackageFamilyName)!HexaMetric"
+          Start-Sleep 10
+          $process = Get-Process hexametric-gui
+          if (-not $process.Path.StartsWith($package.InstallLocation)) { throw "Started $($process.Path)" }
+          Stop-Process $process
+          Remove-AppxPackage $package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-package
+          path: store/*.msix
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-package-test
+          path: store-test
+          if-no-files-found: error
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows-test]
@@ -97,6 +148,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: '*-amd64' # The Store package is unsigned, so it can't be installed from here
           path: dist
           merge-multiple: true
       - name: Publish tested assets
